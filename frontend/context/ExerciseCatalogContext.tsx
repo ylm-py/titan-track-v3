@@ -14,7 +14,7 @@ const ExerciseCatalogContext = createContext<ExerciseCatalogContextType | undefi
 
 export const ExerciseCatalogProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAppContext();
-  const userId = user?.emailVerified ? user.uid : '';
+  const userId = user && (user.emailVerified || user.isAnonymous) ? user.uid : '';
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState({ userId: '', exercises: [] as Exercise[], errorMessage: '', isLoading: false });
   const pendingLoad = useRef<{ userId: string; attempt: number; promise: Promise<Exercise[]> } | null>(null);

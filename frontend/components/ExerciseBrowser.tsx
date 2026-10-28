@@ -28,66 +28,66 @@ const ExerciseBrowser: React.FC<ExerciseBrowserProps> = ({ onSelect, selectedIds
     <div className="space-y-4 pb-6">
       <div className="flex gap-2 items-center">
         <div className="relative flex-1 min-w-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={20} />
           <input
             type="search"
             aria-label="Search exercises"
             placeholder="Search exercises, equipment, muscles..."
             value={search}
             onChange={event => { setSearch(event.target.value); setPageIndex(0); }}
-            className="w-full bg-dark-surface border border-dark-border rounded-lg pl-10 pr-3 py-3 text-white focus:outline-none focus:ring-1 focus:ring-brand"
+            className="w-full bg-surface border border-line rounded-lg pl-10 pr-3 py-3 text-ink focus:outline-none focus:ring-1 focus:ring-brand"
           />
         </div>
-        <button type="button" aria-label="Refresh exercises" title="Refresh exercises" onClick={refreshCatalog} disabled={isLoading} className="p-3 border border-dark-border rounded-lg text-slate-300 disabled:opacity-50">
+        <button type="button" aria-label="Refresh exercises" title="Refresh exercises" onClick={refreshCatalog} disabled={isLoading} className="p-3 border border-line rounded-lg text-muted disabled:opacity-50 hover:text-brand transition-colors cursor-pointer">
           <RefreshCw size={20} className={isLoading ? 'animate-spin' : ''} />
         </button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label className="text-sm text-slate-400">
+        <label className="text-sm text-muted">
           <span>Body part</span>
-          <select value={category} onChange={event => { setCategory(event.target.value); setPageIndex(0); }} className="block w-full bg-dark-surface border border-dark-border rounded-lg p-2 mt-1 text-white">
+          <select value={category} onChange={event => { setCategory(event.target.value); setPageIndex(0); }} className="block w-full bg-surface border border-line rounded-lg p-2 mt-1 text-ink">
             <option value="">All body parts</option>
             {categories.map(option => <option key={option} value={option}>{option}</option>)}
           </select>
         </label>
-        <label className="text-sm text-slate-400">
+        <label className="text-sm text-muted">
           <span>Equipment</span>
-          <select value={equipment} onChange={event => { setEquipment(event.target.value); setPageIndex(0); }} className="block w-full bg-dark-surface border border-dark-border rounded-lg p-2 mt-1 text-white">
+          <select value={equipment} onChange={event => { setEquipment(event.target.value); setPageIndex(0); }} className="block w-full bg-surface border border-line rounded-lg p-2 mt-1 text-ink">
             <option value="">All equipment</option>
             {equipmentOptions.map(option => <option key={option} value={option}>{option}</option>)}
           </select>
         </label>
       </div>
 
-      {isLoading && <output className="block text-slate-400">Loading exercises...</output>}
-      {errorMessage && <p className="text-red-300" role="alert">{errorMessage}</p>}
-      {!isLoading && !errorMessage && exercises.length === 0 && <p className="text-slate-400">No exercises available yet.</p>}
-      {!isLoading && !errorMessage && exercises.length > 0 && matches.length === 0 && <p className="text-slate-400">No matching exercises. Try another search or clear the filters.</p>}
+      {isLoading && <output className="block text-muted">Loading exercises...</output>}
+      {errorMessage && <p className="text-danger" role="alert">{errorMessage}</p>}
+      {!isLoading && !errorMessage && exercises.length === 0 && <p className="text-muted">No exercises available yet.</p>}
+      {!isLoading && !errorMessage && exercises.length > 0 && matches.length === 0 && <p className="text-muted">No matching exercises. Try another search or clear the filters.</p>}
       {!isLoading && !errorMessage && matches.length > 0 && (
         <>
-          <p className="text-sm text-slate-400">{matches.length} exercises</p>
+          <p className="text-sm text-muted">{matches.length} exercises</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {visibleExercises.map(exercise => {
               const isAdded = selectedIds.includes(exercise.id);
               return (
-                <article key={exercise.id} className="border border-dark-border rounded-lg p-4 min-w-0 bg-dark-surface flex flex-col gap-3">
+                <article key={exercise.id} className="border border-line rounded-lg p-4 min-w-0 bg-surface flex flex-col gap-3 shadow-plate">
                   <div className="flex items-start gap-3">
-                    <Dumbbell className="text-brand-light shrink-0 mt-1" size={22} />
+                    <Dumbbell className="text-brand shrink-0 mt-1" size={22} />
                     <div className="min-w-0">
-                      <h2 className="text-base font-semibold text-white break-words">{exercise.name}</h2>
-                      <p className="text-xs text-slate-400 mt-1">{exercise.category} / {exercise.equipment}</p>
-                      <p className="text-xs text-slate-400 mt-1">Target: {exercise.target}</p>
+                      <h2 className="text-base font-semibold text-ink break-words">{exercise.name}</h2>
+                      <p className="text-xs text-muted mt-1">{exercise.category} / {exercise.equipment}</p>
+                      <p className="text-xs text-muted mt-1">Target: {exercise.target}</p>
                     </div>
                   </div>
                   {exercise.imageUrl && (
                     <figure>
                       <img src={exercise.imageUrl} alt={exercise.name} width={180} height={180} loading="lazy" className="w-[180px] h-[180px] max-w-full object-contain" />
-                      <figcaption className="text-xs text-slate-400 mt-1">{exercise.attribution}</figcaption>
+                      <figcaption className="text-xs text-muted mt-1">{exercise.attribution}</figcaption>
                     </figure>
                   )}
-                  <details className="text-sm text-slate-300">
-                    <summary className="cursor-pointer text-brand-light">Instructions</summary>
+                  <details className="text-sm text-muted">
+                    <summary className="cursor-pointer text-brand">Instructions</summary>
                     {exercise.steps?.length ? (
                       <ol className="list-decimal pl-5 mt-2 space-y-2">{exercise.steps.map((step, index) => <li key={`${exercise.id}-${index}`}>{step}</li>)}</ol>
                     ) : <p className="mt-2">{exercise.description}</p>}
@@ -97,7 +97,7 @@ const ExerciseBrowser: React.FC<ExerciseBrowserProps> = ({ onSelect, selectedIds
                     onClick={() => onSelect(exercise)}
                     disabled={isAdded}
                     aria-label={isAdded ? `${exercise.name} already added` : `Add ${exercise.name} to workout`}
-                    className="mt-auto flex items-center justify-center gap-2 py-2 px-3 rounded-lg border border-brand/30 text-brand-light hover:bg-brand/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="mt-auto flex items-center justify-center gap-2 py-2 px-3 rounded-lg border border-brand/30 text-brand hover:bg-brand/10 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   >
                     <Plus size={16} /> {isAdded ? 'Added' : 'Add to workout'}
                   </button>
@@ -106,9 +106,9 @@ const ExerciseBrowser: React.FC<ExerciseBrowserProps> = ({ onSelect, selectedIds
             })}
           </div>
           <div className="flex items-center justify-center gap-4">
-            <button type="button" title="Previous page" aria-label="Previous page" disabled={currentPage === 0} onClick={() => setPageIndex(currentPage - 1)} className="p-2 text-slate-300 disabled:opacity-30"><ChevronLeft size={20} /></button>
-            <span className="text-sm text-slate-400">Page {currentPage + 1} of {pageCount}</span>
-            <button type="button" title="Next page" aria-label="Next page" disabled={currentPage + 1 >= pageCount} onClick={() => setPageIndex(currentPage + 1)} className="p-2 text-slate-300 disabled:opacity-30"><ChevronRight size={20} /></button>
+            <button type="button" title="Previous page" aria-label="Previous page" disabled={currentPage === 0} onClick={() => setPageIndex(currentPage - 1)} className="p-2 text-muted disabled:opacity-30 hover:text-brand transition-colors cursor-pointer"><ChevronLeft size={20} /></button>
+            <span className="text-sm text-muted">Page {currentPage + 1} of {pageCount}</span>
+            <button type="button" title="Next page" aria-label="Next page" disabled={currentPage + 1 >= pageCount} onClick={() => setPageIndex(currentPage + 1)} className="p-2 text-muted disabled:opacity-30 hover:text-brand transition-colors cursor-pointer"><ChevronRight size={20} /></button>
           </div>
         </>
       )}

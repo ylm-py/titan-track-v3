@@ -57,21 +57,21 @@ const Profile: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 pb-8">
+    <div className="space-y-6 stagger pb-8">
       <header className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-white">Profile</h1>
+        <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink uppercase">Profile</h1>
         <div className="flex items-center gap-3">
           {!isEditing ? (
             <button
               onClick={() => setIsEditing(true)}
-              className="text-brand-light text-sm font-medium hover:underline flex items-center gap-1"
+              className="text-brand text-sm font-semibold hover:underline flex items-center gap-1 cursor-pointer"
             >
               <Settings size={16} /> Edit
             </button>
           ) : (
             <button
               onClick={handleSave}
-              className="bg-brand text-white px-4 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1"
+              className="bg-brand text-on-brand px-4 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1 cursor-pointer hover:bg-brand-strong transition-colors"
             >
               <Save size={16} /> Save
             </button>
@@ -81,19 +81,19 @@ const Profile: React.FC = () => {
             onClick={handleSignOut}
             aria-label="Sign out"
             title="Sign out"
-            className="text-slate-400 hover:text-white p-2 rounded-lg"
+            className="text-muted hover:text-brand p-2 rounded-lg cursor-pointer transition-colors"
           >
             <LogOut size={18} />
           </button>
         </div>
       </header>
 
-      {accountError && <p className="text-sm text-red-300" role="alert">{accountError}</p>}
+      {accountError && <p className="text-sm text-danger" role="alert">{accountError}</p>}
 
       {/* User Card */}
-      <div className="bg-dark-surface border border-dark-border rounded-2xl p-6 flex items-center gap-6">
-        <div className="w-20 h-20 bg-slate-700 rounded-full flex items-center justify-center border-4 border-dark-bg">
-          <User size={40} className="text-slate-400" />
+      <div className="bg-surface border border-line rounded-2xl p-6 flex items-center gap-6 shadow-plate">
+        <div className="w-20 h-20 bg-surface-2 rounded-full flex items-center justify-center border-4 border-canvas">
+          <User size={40} className="text-muted" />
         </div>
         <div>
           {isEditing ? (
@@ -102,12 +102,12 @@ const Profile: React.FC = () => {
               name="name"
               value={formData.name}
               onChange={handleChange}
-              className="bg-dark-bg border border-dark-border rounded px-2 py-1 text-white font-bold text-xl w-full mb-1"
+              className="bg-canvas border border-line rounded px-2 py-1 text-ink font-bold text-xl w-full mb-1"
             />
           ) : (
-            <h2 className="text-xl font-bold text-white">{profile.name}</h2>
+            <h2 className="text-xl font-bold text-ink">{profile.name}</h2>
           )}
-          <p className="text-slate-400 text-sm">Member since {new Date().getFullYear()}</p>
+          <p className="text-muted text-sm">Member since {new Date().getFullYear()}</p>
         </div>
       </div>
 
@@ -116,18 +116,18 @@ const Profile: React.FC = () => {
         <StatBox label="Age" name="age" value={isEditing ? formData.age : profile.age} isEditing={isEditing} onChange={handleChange} suffix="yrs" />
         <StatBox label="Height" name="height" value={isEditing ? formData.height : profile.height} isEditing={isEditing} onChange={handleChange} suffix="cm" />
         <StatBox label="Weight" name="weight" value={isEditing ? formData.weight : profile.weight} isEditing={isEditing} onChange={handleChange} suffix="kg" />
-        <div className="bg-dark-surface border border-dark-border p-4 rounded-2xl flex flex-col justify-center">
-          <span className="text-slate-400 text-xs font-medium uppercase tracking-wider mb-1">BMI</span>
-          <span className="text-xl font-bold text-brand-light">{bmi}</span>
+        <div className="bg-surface border border-line p-4 rounded-2xl flex flex-col justify-center">
+          <span className="text-faint text-xs font-semibold uppercase tracking-wider mb-1">BMI</span>
+          <span className="font-mono text-2xl font-bold text-brand">{bmi}</span>
         </div>
       </div>
 
       {/* Goals & Settings */}
       <div className="space-y-4">
-        <div className="bg-dark-surface border border-dark-border rounded-2xl p-5">
-          <h3 className="text-lg font-bold text-white mb-4">Goals</h3>
+        <div className="bg-surface border border-line rounded-2xl p-5 shadow-plate">
+          <h3 className="font-display text-lg font-bold text-ink mb-4 uppercase tracking-wide">Goals</h3>
           <div className="flex justify-between items-center">
-            <span className="text-slate-300">Target Weight</span>
+            <span className="text-muted">Target Weight</span>
             {isEditing ? (
               <div className="flex items-center gap-2">
                 <input
@@ -135,23 +135,23 @@ const Profile: React.FC = () => {
                   name="goalWeight"
                   value={formData.goalWeight}
                   onChange={handleChange}
-                  className="bg-dark-bg border border-dark-border rounded px-2 py-1 text-white w-20 text-right"
+                  className="bg-canvas border border-line rounded px-2 py-1 text-ink w-20 text-right"
                 />
-                <span className="text-slate-400 text-sm">kg</span>
+                <span className="text-muted text-sm">kg</span>
               </div>
             ) : (
-              <span className="font-medium text-white">{profile.goalWeight} kg</span>
+              <span className="font-mono font-bold text-ink">{profile.goalWeight} kg</span>
             )}
           </div>
-          
+
           {/* Progress Bar */}
           {!isEditing && profile.goalWeight && (
             <div className="mt-4">
-              <div className="flex justify-between text-xs text-slate-400 mb-1">
+              <div className="flex justify-between text-xs text-muted mb-1">
                 <span>Current: {profile.weight}</span>
                 <span>Goal: {profile.goalWeight}</span>
               </div>
-              <div className="w-full bg-dark-bg rounded-full h-2.5 border border-dark-border overflow-hidden">
+              <div className="w-full bg-canvas rounded-full h-2.5 border border-line overflow-hidden">
                 <div 
                   className="bg-brand h-2.5 rounded-full" 
                   style={{ 
@@ -164,45 +164,45 @@ const Profile: React.FC = () => {
         </div>
 
         {/* Cloud Sync Status */}
-        <div className="bg-dark-surface border border-dark-border rounded-2xl p-5">
-          <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-            <Cloud size={20} className="text-brand-light" /> Cloud Sync
+        <div className="bg-surface border border-line rounded-2xl p-5 shadow-plate">
+          <h3 className="font-display text-lg font-bold text-ink mb-4 flex items-center gap-2 uppercase tracking-wide">
+            <Cloud size={20} className="text-brand" /> Cloud Sync
           </h3>
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-white font-medium">Database Connection</p>
-              <p className="text-xs text-slate-400">Back up your workouts to Firestore</p>
+              <p className="text-ink font-medium">Database Connection</p>
+              <p className="text-xs text-muted">Back up your workouts to Firestore</p>
             </div>
             <div className="flex items-center gap-2">
               {isFirebaseConfigured ? (
-                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-900/30 text-emerald-400 flex items-center gap-1 border border-emerald-900/50">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-ok/10 text-ok flex items-center gap-1 border border-ok/30">
                   <CheckCircle2 size={14} /> Active
                 </span>
               ) : (
-                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 flex items-center gap-1 border border-dark-border">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-surface-2 text-muted flex items-center gap-1 border border-line">
                   <CloudOff size={14} /> Local Only
                 </span>
               )}
             </div>
           </div>
           {!isFirebaseConfigured && (
-            <div className="mt-4 p-3 bg-dark-bg rounded-xl border border-dark-border">
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Add your Firebase web app settings to <code className="text-brand-light bg-slate-800 px-1 rounded">frontend/.env.local</code> to enable cloud sync.
+            <div className="mt-4 p-3 bg-canvas rounded-xl border border-line">
+              <p className="text-xs text-muted leading-relaxed">
+                Add your Firebase web app settings to <code className="text-brand bg-surface-2 px-1 rounded">frontend/.env.local</code> to enable cloud sync.
               </p>
             </div>
           )}
         </div>
 
-        <div className="bg-dark-surface border border-dark-border rounded-2xl p-5">
-          <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-            <Bell size={20} className="text-brand-light" /> Notifications
+        <div className="bg-surface border border-line rounded-2xl p-5 shadow-plate">
+          <h3 className="font-display text-lg font-bold text-ink mb-4 flex items-center gap-2 uppercase tracking-wide">
+            <Bell size={20} className="text-brand" /> Notifications
           </h3>
           
           <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-white font-medium">Daily Reminder</p>
-              <p className="text-xs text-slate-400">Get a push notification to workout</p>
+              <p className="text-ink font-medium">Daily Reminder</p>
+              <p className="text-xs text-muted">Get a push notification to workout</p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <span className="sr-only">Enable daily workout reminder</span>
@@ -213,23 +213,23 @@ const Profile: React.FC = () => {
                 onChange={() => setNotificationEnabled(previous => !previous)}
                 disabled={!isEditing}
               />
-              <div className="w-11 h-6 bg-dark-bg peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand border border-dark-border"></div>
+              <div className="w-11 h-6 bg-canvas peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-muted after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand peer-checked:after:bg-on-brand border border-line"></div>
             </label>
           </div>
 
           {notificationEnabled && (
-            <div className="flex justify-between items-center pt-4 border-t border-dark-border">
-              <span className="text-slate-300">Preferred Time</span>
+            <div className="flex justify-between items-center pt-4 border-t border-line">
+              <span className="text-muted">Preferred Time</span>
               {isEditing ? (
                 <input
                   type="time"
                   name="preferredWorkoutTime"
                   value={formData.preferredWorkoutTime || '17:00'}
                   onChange={handleChange}
-                  className="bg-dark-bg border border-dark-border rounded px-2 py-1 text-white"
+                  className="bg-canvas border border-line rounded px-2 py-1 text-ink"
                 />
               ) : (
-                <span className="font-medium text-white">{profile.preferredWorkoutTime || '17:00'}</span>
+                <span className="font-medium text-ink">{profile.preferredWorkoutTime || '17:00'}</span>
               )}
             </div>
           )}
@@ -240,8 +240,8 @@ const Profile: React.FC = () => {
 };
 
 const StatBox: React.FC<StatBoxProps> = ({ label, name, value, isEditing, onChange, suffix }) => (
-  <div className="bg-dark-surface border border-dark-border p-4 rounded-2xl flex flex-col justify-center">
-    <span className="text-slate-400 text-xs font-medium uppercase tracking-wider mb-1">{label}</span>
+  <div className="bg-surface border border-line p-4 rounded-2xl flex flex-col justify-center">
+    <span className="text-faint text-xs font-semibold uppercase tracking-wider mb-1">{label}</span>
     {isEditing ? (
       <div className="flex items-center gap-1">
         <input
@@ -249,11 +249,11 @@ const StatBox: React.FC<StatBoxProps> = ({ label, name, value, isEditing, onChan
           name={name}
           value={value}
           onChange={onChange}
-          className="bg-dark-bg border border-dark-border rounded px-1 py-0.5 text-white font-bold text-lg w-full"
+          className="bg-canvas border border-line rounded px-1 py-0.5 text-ink font-bold text-lg w-full"
         />
       </div>
     ) : (
-      <span className="text-xl font-bold text-white">{value} <span className="text-sm font-normal text-slate-500">{suffix}</span></span>
+      <span className="font-mono text-2xl font-bold text-ink">{value} <span className="text-sm font-normal text-faint">{suffix}</span></span>
     )}
   </div>
 );

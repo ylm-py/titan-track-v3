@@ -152,41 +152,41 @@ const VerifyEmailPage: React.FC = () => {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-dark-bg p-4">
-      <section className="w-full max-w-md bg-dark-surface p-8 rounded-2xl border border-dark-border">
+    <main className="min-h-screen flex items-center justify-center p-4">
+      <section className="w-full max-w-md bg-surface p-8 rounded-2xl border border-line shadow-plate stagger">
         <div className="flex flex-col items-center text-center mb-8">
-          <div className="w-16 h-16 bg-brand rounded-2xl flex items-center justify-center mb-4">
-            {user.isAnonymous ? <Dumbbell size={30} className="text-white" /> : <MailCheck size={30} className="text-white" />}
+          <div className="w-16 h-16 bg-brand rounded-2xl flex items-center justify-center mb-4 shadow-plate">
+            {user.isAnonymous ? <Dumbbell size={30} className="text-on-brand" /> : <MailCheck size={30} className="text-on-brand" />}
           </div>
-          <h1 className="text-2xl font-bold text-white">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink uppercase">
             {user.isAnonymous ? 'Add an email to your account' : 'Verify your email'}
           </h1>
-          <p className="text-slate-400 mt-2">
+          <p className="text-muted mt-2">
             {user.isAnonymous
               ? 'Link an email and password to keep your existing workouts, then verify the address.'
               : `Open the verification link sent to ${user.email ?? 'your email address'} before continuing.`}
           </p>
         </div>
 
-        {errorMessage && <p className="mb-4 rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm text-red-300" role="alert">{errorMessage}</p>}
-        {message && <output className="mb-4 block rounded-lg border border-emerald-900 bg-emerald-950/30 p-3 text-sm text-emerald-300">{message}</output>}
+        {errorMessage && <p className="mb-4 rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm text-danger" role="alert">{errorMessage}</p>}
+        {message && <output className="mb-4 block rounded-lg border border-ok/40 bg-ok/10 p-3 text-sm text-ok">{message}</output>}
 
         {user.isAnonymous ? (
           <form onSubmit={handleLinkAccount} className="space-y-4">
             <div>
-              <label htmlFor="account-email" className="block text-sm font-medium text-slate-300 mb-1">Email</label>
+              <label htmlFor="account-email" className="block text-sm font-medium text-muted mb-1">Email</label>
               <input
                 id="account-email"
                 type="email"
                 autoComplete="email"
                 value={email}
                 onChange={event => setEmail(event.target.value)}
-                className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className="w-full bg-canvas border border-line rounded-lg px-4 py-2.5 text-ink focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                 required
               />
             </div>
             <div>
-              <label htmlFor="account-password" className="block text-sm font-medium text-slate-300 mb-1">Password</label>
+              <label htmlFor="account-password" className="block text-sm font-medium text-muted mb-1">Password</label>
               <input
                 id="account-password"
                 type="password"
@@ -194,14 +194,14 @@ const VerifyEmailPage: React.FC = () => {
                 minLength={6}
                 value={password}
                 onChange={event => setPassword(event.target.value)}
-                className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className="w-full bg-canvas border border-line rounded-lg px-4 py-2.5 text-ink focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                 required
               />
             </div>
             <button
               type="submit"
               disabled={isSending}
-              className="w-full bg-brand hover:bg-brand-dark disabled:opacity-50 text-white font-bold py-3 px-4 rounded-lg"
+              className="w-full bg-brand hover:bg-brand-strong disabled:opacity-50 text-on-brand font-bold py-3 px-4 rounded-lg cursor-pointer transition-colors"
             >
               {isSending ? 'Please wait...' : 'Link email and send verification'}
             </button>
@@ -209,7 +209,7 @@ const VerifyEmailPage: React.FC = () => {
               type="button"
               onClick={handleLinkGoogleAccount}
               disabled={isSending}
-              className="w-full bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-900 font-semibold py-3 px-4 rounded-lg"
+              className="w-full bg-surface-2 border border-line hover:border-brand/50 disabled:opacity-50 text-ink font-semibold py-3 px-4 rounded-lg cursor-pointer transition-colors"
             >
               {isSending ? 'Please wait...' : 'Link Google account'}
             </button>
@@ -220,7 +220,7 @@ const VerifyEmailPage: React.FC = () => {
               type="button"
               onClick={handleCheckVerification}
               disabled={isChecking}
-              className="w-full bg-brand hover:bg-brand-dark disabled:opacity-50 text-white font-bold py-3 px-4 rounded-lg"
+              className="w-full bg-brand hover:bg-brand-strong disabled:opacity-50 text-on-brand font-bold py-3 px-4 rounded-lg cursor-pointer transition-colors"
             >
               {isChecking ? 'Checking...' : 'I verified my email'}
             </button>
@@ -228,7 +228,7 @@ const VerifyEmailPage: React.FC = () => {
               type="button"
               onClick={handleResend}
               disabled={isSending || remainingSeconds > 0}
-              className="w-full border border-dark-border hover:bg-dark-bg disabled:opacity-50 text-slate-200 font-medium py-3 px-4 rounded-lg"
+              className="w-full border border-line hover:bg-canvas disabled:opacity-50 text-muted font-medium py-3 px-4 rounded-lg cursor-pointer transition-colors"
             >
               {resendButtonLabel}
             </button>
@@ -238,7 +238,7 @@ const VerifyEmailPage: React.FC = () => {
         <button
           type="button"
           onClick={handleSignOut}
-          className="w-full mt-4 text-sm text-slate-400 hover:text-white py-2"
+          className="w-full mt-4 text-sm text-muted hover:text-ink py-2 cursor-pointer transition-colors"
         >
           Sign out
         </button>

@@ -1,4 +1,4 @@
-import type { Exercise, LoggedExercise, MuscleGroup, WorkoutSession } from '../types';
+import type { Exercise, LoggedExercise, MuscleGroup, WorkoutSession, WorkoutSet, WorkoutTemplate } from '../types';
 
 const muscleGroupsByBodyPart: Record<string, MuscleGroup> = {
   chest: 'Chest', back: 'Back', 'upper legs': 'Legs', 'lower legs': 'Legs',
@@ -96,3 +96,83 @@ export const addCatalogExerciseToSession = (session: WorkoutSession | null, exer
     }],
   };
 };
+
+// Epley formula: a quick estimate of a one-rep max from a working set.
+export const estimateOneRepMax = (weight: number, reps: number): number =>
+  weight > 0 && reps > 0 ? weight * (1 + reps / 30) : 0;
+
+export interface ExerciseStats {
+  lastSets: WorkoutSet[];
+  lastDate?: string;
+  bestWeight: number;
+  bestOneRepMax: number;
+}
+
+export const getExerciseStats = (
+  history: WorkoutSession[],
+  exerciseId: string,
+  excludeSessionId?: string,
+): ExerciseStats => {
+  const stats: ExerciseStats = { lastSets: [], bestWeight: 0, bestOneRepMax: 0 };
+
+  const sessions = [...history]
+    .filter(session => session.id !== excludeSessionId)
+    .sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime());
+
+  for (const session of sessions) {
+    for (const loggedExercise of session.exercises) {
+      if (loggedExercise.exerciseId !== exerciseId) continue;
+
+      const completedSets = loggedExercise.sets.filter(set => set.completed);
+      if (!stats.lastDate && completedSets.length > 0) {
+        stats.lastSets = completedSets;
+        stats.lastDate = session.date;
+      }
+
+      for (const set of completedSets) {
+        stats.bestWeight = Math.max(stats.bestWeight, set.weight);
+        stats.bestOneRepMax = Math.max(stats.bestOneRepMax, estimateOneRepMax(set.weight, set.reps));
+      }
+    }
+  }
+
+  return stats;
+};
+
+export const buildSessionFromTemplate = (template: WorkoutTemplate): WorkoutSession => ({
+  id: `ws_${createId()}`,
+  date: new Date().toISOString(),
+  name: template.name,
+  durationMinutes: 0,
+  exercises: template.exercises.map(templateExercise => ({
+    id: `le_${createId()}`,
+    exerciseId: templateExercise.exerciseId,
+    name: templateExercise.name,
+    muscleGroup: templateExercise.muscleGroup,
+    sets: Array.from({ length: Math.max(1, templateExercise.targetSets) }, () => ({
+      id: `set_${createId()}`,
+      reps: 0,
+      weight: 0,
+      completed: false,
+    })),
+  })),
+});
+
+export const templateFromSession = (
+  session: WorkoutSession,
+  name: string,
+  exercises: Exercise[],
+): WorkoutTemplate => ({
+  id: `tpl_${createId()}`,
+  name,
+  createdAt: new Date().toISOString(),
+  exercises: session.exercises.map(loggedExercise => {
+    const details = getLoggedExerciseDetails(loggedExercise, exercises);
+    return {
+      exerciseId: loggedExercise.exerciseId,
+      name: details.name,
+      muscleGroup: details.muscleGroup,
+      targetSets: Math.max(1, loggedExercise.sets.length),
+    };
+  }),
+});

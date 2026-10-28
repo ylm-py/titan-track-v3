@@ -1,9 +1,27 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>TitanTrack - Workout Tracker</title>
+  <meta name="theme-color" content="#e8e8e2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121520" media="(prefers-color-scheme: dark)">
+  <title>TitanTrack — Strength Journal</title>
+
+  <!-- Apply saved theme before paint to avoid a flash of the wrong palette -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('titantrack-theme');
+        var dark = saved === 'dark';
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) { /* storage blocked — default light */ }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -11,44 +29,149 @@
       theme: {
         extend: {
           colors: {
+            // Semantic tokens — RGB channels in CSS vars so /opacity modifiers work.
+            canvas:      'rgb(var(--canvas) / <alpha-value>)',
+            surface:     'rgb(var(--surface) / <alpha-value>)',
+            'surface-2': 'rgb(var(--surface-2) / <alpha-value>)',
+            ink:         'rgb(var(--ink) / <alpha-value>)',
+            muted:       'rgb(var(--muted) / <alpha-value>)',
+            faint:       'rgb(var(--faint) / <alpha-value>)',
+            line:        'rgb(var(--line) / <alpha-value>)',
+            'on-brand':  'rgb(var(--on-brand) / <alpha-value>)',
+            ok:          'rgb(var(--ok) / <alpha-value>)',
+            warn:        'rgb(var(--warn) / <alpha-value>)',
+            danger:      'rgb(var(--danger) / <alpha-value>)',
+            cool:        'rgb(var(--cool) / <alpha-value>)',
             brand: {
-              DEFAULT: '#3b82f6', // blue-500
-              dark: '#2563eb', // blue-600
-              light: '#60a5fa', // blue-400
+              DEFAULT: 'rgb(var(--brand) / <alpha-value>)',
+              strong:  'rgb(var(--brand-strong) / <alpha-value>)',
+              // Back-compat aliases for existing classes
+              light:   'rgb(var(--brand) / <alpha-value>)',
+              dark:    'rgb(var(--brand-strong) / <alpha-value>)',
             },
+            // Back-compat aliases so legacy structural classes auto-theme
             dark: {
-              bg: '#0f172a', // slate-900
-              surface: '#1e293b', // slate-800
-              border: '#334155', // slate-700
-            }
-          }
+              bg:      'rgb(var(--canvas) / <alpha-value>)',
+              surface: 'rgb(var(--surface) / <alpha-value>)',
+              border:  'rgb(var(--line) / <alpha-value>)',
+            },
+          },
+          fontFamily: {
+            display: ['"Barlow Condensed"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            sans:    ['Barlow', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono:    ['"Spline Sans Mono"', 'ui-monospace', 'monospace'],
+          },
+          boxShadow: {
+            plate: '0 1px 0 0 rgb(var(--ink) / 0.04), 0 12px 32px -16px rgb(var(--ink) / 0.28)',
+          },
+          keyframes: {
+            'rise-in': {
+              '0%':   { opacity: '0', transform: 'translateY(14px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+          },
+          animation: {
+            'rise-in': 'rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both',
+          },
         }
       }
     }
   </script>
+
   <style>
-    /* Custom scrollbar for a cleaner look */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    :root {
+      --canvas: 232 232 226;
+      --surface: 246 245 241;
+      --surface-2: 255 255 255;
+      --ink: 23 25 31;
+      --muted: 89 96 112;
+      --faint: 138 144 156;
+      --line: 215 214 205;
+      --brand: 226 74 28;
+      --brand-strong: 188 59 19;
+      --on-brand: 255 255 255;
+      --ok: 28 122 78;
+      --warn: 169 106 20;
+      --danger: 197 54 43;
+      --cool: 43 89 201;
     }
-    ::-webkit-scrollbar-track {
-      background: transparent;
+    html.dark {
+      --canvas: 18 21 32;
+      --surface: 26 30 42;
+      --surface-2: 35 40 56;
+      --ink: 241 242 244;
+      --muted: 154 160 172;
+      --faint: 108 115 130;
+      --line: 43 49 64;
+      --brand: 255 106 56;
+      --brand-strong: 255 135 87;
+      --on-brand: 26 14 8;
+      --ok: 53 192 126;
+      --warn: 224 163 59;
+      --danger: 255 100 89;
+      --cool: 107 147 255;
     }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 3px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #475569;
-    }
+
+    html { color-scheme: light; }
+    html.dark { color-scheme: dark; }
+
     body {
-      background-color: #0f172a;
-      color: #f8fafc;
+      font-family: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+      color: rgb(var(--ink));
+      background-color: rgb(var(--canvas));
+      /* Atmospheric depth: a faint chalk-plate grid + warm light pooling from the top */
+      background-image:
+        radial-gradient(120% 85% at 50% -10%, rgb(var(--brand) / 0.08), transparent 60%),
+        linear-gradient(rgb(var(--line) / 0.35) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(var(--line) / 0.35) 1px, transparent 1px);
+      background-size: 100% 100%, 44px 44px, 44px 44px;
+      background-attachment: fixed;
       -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: 0.01em;
+    }
+
+    ::selection { background: rgb(var(--brand) / 0.28); color: rgb(var(--ink)); }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: rgb(var(--muted) / 0.4);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: rgb(var(--muted) / 0.65); }
+
+    :focus-visible {
+      outline: 2px solid rgb(var(--brand));
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    /* Staggered page-load reveal — applied via .stagger on a container */
+    .stagger > * { animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .stagger > *:nth-child(1) { animation-delay: 0.00s; }
+    .stagger > *:nth-child(2) { animation-delay: 0.06s; }
+    .stagger > *:nth-child(3) { animation-delay: 0.12s; }
+    .stagger > *:nth-child(4) { animation-delay: 0.18s; }
+    .stagger > *:nth-child(5) { animation-delay: 0.24s; }
+    .stagger > *:nth-child(6) { animation-delay: 0.30s; }
+    .stagger > *:nth-child(7) { animation-delay: 0.36s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
     }
   </style>
-  </head>
+</head>
 <body>
   <div id="root"></div>
   <script type="module" src="./index.tsx"></script>

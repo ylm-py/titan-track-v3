@@ -15,3 +15,5 @@
 
 node_modules
 
+# Installed agent skills (local tooling, not app code). Reproducible from skills-lock.json.
+/.agents/

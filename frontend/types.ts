@@ -46,8 +46,23 @@ export interface UserProfile {
   preferredWorkoutTime?: string; // HH:mm
 }
 
+export interface TemplateExercise {
+  exerciseId: string;
+  name: string;
+  muscleGroup?: MuscleGroup;
+  targetSets: number;
+}
+
+export interface WorkoutTemplate {
+  id: string;
+  name: string;
+  exercises: TemplateExercise[];
+  createdAt: string; // ISO string
+}
+
 export interface AppState {
   profile: UserProfile | null;
   history: WorkoutSession[];
   activeWorkout: WorkoutSession | null;
+  templates: WorkoutTemplate[];
 }

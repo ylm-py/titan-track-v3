@@ -1,13 +1,21 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, Plus, History, ChevronRight, Flame } from 'lucide-react';
+import { Play, Plus, History, ChevronRight, Flame, Dumbbell, ClipboardList, Trash2, CloudUpload } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import type { WorkoutTemplate } from '../types';
 
 const Dashboard: React.FC = () => {
-  const { profile, history, activeWorkout, startWorkout } = useAppContext();
+  const { profile, history, activeWorkout, templates, isGuest, startWorkout, startWorkoutFromTemplate, deleteTemplate } = useAppContext();
   const navigate = useNavigate();
 
   const recentWorkouts = history.slice(0, 3);
+  const totalWorkouts = history.length;
+  const totalSets = history.reduce(
+    (acc, session) => acc + session.exercises.reduce((sum, ex) => sum + ex.sets.length, 0),
+    0,
+  );
+  const weekStart = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const workoutsThisWeek = history.filter(session => new Date(session.date).getTime() >= weekStart).length;
 
   const handleStartEmpty = () => {
     if (activeWorkout) {
@@ -18,103 +26,199 @@ const Dashboard: React.FC = () => {
     }
   };
 
+  const handleStartTemplate = (template: WorkoutTemplate) => {
+    if (activeWorkout && !window.confirm('Discard your current workout and start this routine?')) {
+      return;
+    }
+    startWorkoutFromTemplate(template);
+    navigate('/workout');
+  };
+
+  const handleDeleteTemplate = (template: WorkoutTemplate) => {
+    if (window.confirm(`Delete the "${template.name}" routine?`)) {
+      deleteTemplate(template.id);
+    }
+  };
+
+  const stats = [
+    { label: 'Total Workouts', value: totalWorkouts, icon: Dumbbell },
+    { label: 'Sets Logged', value: totalSets, icon: Play },
+    { label: 'This Week', value: workoutsThisWeek, icon: Flame },
+  ];
+
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
+    <div className="space-y-8 stagger">
+      {/* Guest upgrade banner */}
+      {isGuest && (
+        <button
+          onClick={() => navigate('/verify-email')}
+          className="w-full flex items-center justify-between gap-4 bg-brand/10 border border-brand/30 text-ink p-4 rounded-2xl text-left hover:bg-brand/15 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3">
+            <div className="bg-brand/20 p-2.5 rounded-xl text-brand">
+              <CloudUpload size={20} />
+            </div>
+            <div>
+              <p className="font-semibold text-ink leading-tight">You're in guest mode</p>
+              <p className="text-sm text-muted mt-0.5">Create an account to back up and sync your workouts.</p>
+            </div>
+          </div>
+          <ChevronRight className="text-brand shrink-0" />
+        </button>
+      )}
+
       {/* Header */}
-      <header className="flex justify-between items-center">
+      <header className="flex justify-between items-end gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white">
-            Ready to crush it, {profile?.name.split(' ')[0]}?
+          <p className="font-display uppercase tracking-[0.18em] text-brand text-sm font-semibold">Strength Journal</p>
+          <h1 className="font-display text-4xl md:text-5xl font-extrabold text-ink leading-[0.95] mt-1">
+            Ready to work,<br />{profile?.name.split(' ')[0]}?
           </h1>
-          <p className="text-slate-400 mt-1">Let's get those gains today.</p>
-        </div>
-        <div className="w-12 h-12 bg-dark-surface rounded-full flex items-center justify-center border border-dark-border">
-          <Flame className="text-orange-500" size={24} />
+          <p className="text-muted mt-2">Log the lift. Earn the number.</p>
         </div>
       </header>
 
+      {/* Stat band — the big-number athletic treatment */}
+      <section className="grid grid-cols-3 gap-px bg-line rounded-2xl overflow-hidden border border-line shadow-plate">
+        {stats.map(({ label, value, icon: Icon }) => (
+          <div key={label} className="bg-surface p-4 md:p-5 flex flex-col gap-1">
+            <Icon size={16} className="text-brand" />
+            <span className="font-mono text-3xl md:text-4xl font-semibold text-ink tabular-nums leading-none mt-1">
+              {value}
+            </span>
+            <span className="text-[11px] uppercase tracking-wide text-faint font-semibold">{label}</span>
+          </div>
+        ))}
+      </section>
+
       {/* Quick Actions */}
       <section>
-        <h2 className="text-lg font-semibold text-white mb-4">Quick Start</h2>
+        <h2 className="font-display text-xl font-bold uppercase tracking-wide text-ink mb-4">Quick Start</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <button
             onClick={handleStartEmpty}
-            className="flex items-center justify-between bg-brand hover:bg-brand-dark text-white p-4 rounded-2xl transition-colors shadow-lg shadow-brand/20 group"
+            className="flex items-center justify-between bg-brand hover:bg-brand-strong text-on-brand p-5 rounded-2xl transition-colors shadow-plate group cursor-pointer"
           >
             <div className="flex items-center gap-4">
-              <div className="bg-white/20 p-3 rounded-xl">
+              <div className="bg-on-brand/20 p-3 rounded-xl">
                 <Plus size={24} />
               </div>
               <div className="text-left">
-                <h3 className="font-bold text-lg">Empty Workout</h3>
-                <p className="text-blue-100 text-sm">Build from scratch</p>
+                <h3 className="font-display font-bold text-xl uppercase tracking-wide leading-none">Empty Workout</h3>
+                <p className="text-on-brand/80 text-sm mt-1">Build from scratch</p>
               </div>
             </div>
-            <ChevronRight className="opacity-50 group-hover:opacity-100 transition-opacity" />
+            <ChevronRight className="opacity-60 group-hover:translate-x-1 transition-transform" />
           </button>
 
           {activeWorkout && (
             <button
               onClick={() => navigate('/workout')}
-              className="flex items-center justify-between bg-emerald-600 hover:bg-emerald-700 text-white p-4 rounded-2xl transition-colors shadow-lg shadow-emerald-600/20 group"
+              className="flex items-center justify-between bg-ok hover:brightness-110 text-white p-5 rounded-2xl transition-all shadow-plate group cursor-pointer"
             >
               <div className="flex items-center gap-4">
                 <div className="bg-white/20 p-3 rounded-xl">
                   <Play size={24} className="fill-current" />
                 </div>
                 <div className="text-left">
-                  <h3 className="font-bold text-lg">Resume Workout</h3>
-                  <p className="text-emerald-100 text-sm">{activeWorkout.name}</p>
+                  <h3 className="font-display font-bold text-xl uppercase tracking-wide leading-none">Resume</h3>
+                  <p className="text-white/80 text-sm mt-1">{activeWorkout.name}</p>
                 </div>
               </div>
-              <ChevronRight className="opacity-50 group-hover:opacity-100 transition-opacity" />
+              <ChevronRight className="opacity-60 group-hover:translate-x-1 transition-transform" />
             </button>
           )}
         </div>
       </section>
 
+      {/* Routines */}
       <section>
-        <h2 className="text-lg font-semibold text-white mb-4">Exercise Library</h2>
-        <button
-          onClick={() => navigate('/exercises')}
-          className="flex items-center gap-2 py-3 text-brand-light font-medium"
-        >
-          Browse exercises <ChevronRight size={18} />
-        </button>
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="font-display text-xl font-bold uppercase tracking-wide text-ink">Routines</h2>
+        </div>
+
+        {templates.length === 0 ? (
+          <div className="bg-surface border border-line rounded-2xl p-6 text-center">
+            <ClipboardList className="mx-auto text-faint mb-3" size={32} />
+            <p className="text-muted font-medium">No routines yet.</p>
+            <p className="text-sm text-faint mt-1">Build a workout, then save it as a routine to repeat it in one tap.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {templates.map((template) => (
+              <div
+                key={template.id}
+                className="bg-surface border border-line rounded-xl p-4 flex items-center justify-between gap-3 hover:border-brand/50 transition-colors"
+              >
+                <button
+                  onClick={() => handleStartTemplate(template)}
+                  className="flex-1 text-left cursor-pointer min-w-0"
+                >
+                  <h4 className="font-semibold text-ink truncate">{template.name}</h4>
+                  <p className="text-xs text-muted mt-1 font-mono tabular-nums">
+                    {template.exercises.length} exercises
+                  </p>
+                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    onClick={() => handleStartTemplate(template)}
+                    aria-label={`Start ${template.name}`}
+                    title="Start routine"
+                    className="p-2 rounded-lg bg-brand text-on-brand hover:bg-brand-strong transition-colors cursor-pointer"
+                  >
+                    <Play size={16} className="fill-current" />
+                  </button>
+                  <button
+                    onClick={() => handleDeleteTemplate(template)}
+                    aria-label={`Delete ${template.name}`}
+                    title="Delete routine"
+                    className="p-2 rounded-lg text-faint hover:text-danger transition-colors cursor-pointer"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Recent Activity */}
       <section>
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-semibold text-white">Recent Activity</h2>
-          <button onClick={() => navigate('/history')} className="text-brand-light text-sm font-medium hover:underline">
+          <h2 className="font-display text-xl font-bold uppercase tracking-wide text-ink">Recent Activity</h2>
+          <button onClick={() => navigate('/history')} className="text-brand text-sm font-semibold hover:underline cursor-pointer">
             View All
           </button>
         </div>
-        
+
         {recentWorkouts.length === 0 ? (
-          <div className="bg-dark-surface border border-dark-border rounded-2xl p-8 text-center">
-            <History className="mx-auto text-slate-500 mb-3" size={32} />
-            <p className="text-slate-400">No workouts logged yet.</p>
-            <p className="text-sm text-slate-500 mt-1">Start a workout to see your history here.</p>
+          <div className="bg-surface border border-line rounded-2xl p-8 text-center">
+            <History className="mx-auto text-faint mb-3" size={32} />
+            <p className="text-muted font-medium">No workouts logged yet.</p>
+            <p className="text-sm text-faint mt-1">Start a workout to build your history.</p>
           </div>
         ) : (
           <div className="space-y-3">
             {recentWorkouts.map((session) => (
-              <div key={session.id} className="bg-dark-surface border border-dark-border rounded-xl p-4 flex items-center justify-between">
+              <button
+                key={session.id}
+                onClick={() => navigate('/history')}
+                className="w-full text-left bg-surface border border-line rounded-xl p-4 flex items-center justify-between hover:border-brand/50 transition-colors cursor-pointer"
+              >
                 <div>
-                  <h4 className="font-medium text-white">{session.name}</h4>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <h4 className="font-semibold text-ink">{session.name}</h4>
+                  <p className="text-xs text-muted mt-1">
                     {new Date(session.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} • {session.durationMinutes} min
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-medium text-slate-300">{session.exercises.length} exercises</p>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-sm font-mono font-medium text-ink tabular-nums">{session.exercises.length} ex</p>
+                  <p className="text-xs text-faint mt-1 font-mono tabular-nums">
                     {session.exercises.reduce((acc, ex) => acc + ex.sets.length, 0)} sets
                   </p>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         )}

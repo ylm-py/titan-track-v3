@@ -3,6 +3,7 @@ import { FirebaseError } from 'firebase/app';
 import { Dumbbell } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { isFirebaseConfigured } from '../services/firebase';
+import ThemeToggle from '../components/ThemeToggle';
 
 type AuthMode = 'signIn' | 'signUp' | 'forgotPassword';
 
@@ -42,7 +43,7 @@ const getAuthErrorMessage = (error: unknown): string => {
 };
 
 const AuthPage: React.FC = () => {
-  const { signIn, signInWithGoogle, signUp, resetPassword } = useAppContext();
+  const { signIn, signInWithGoogle, signInAsGuest, signUp, resetPassword } = useAppContext();
   const [mode, setMode] = useState<AuthMode>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -106,27 +107,45 @@ const AuthPage: React.FC = () => {
     }
   };
 
+  const handleGuestSignIn = async () => {
+    setErrorMessage('');
+    setIsSubmitting(true);
+
+    try {
+      await signInAsGuest();
+    } catch (error) {
+      setErrorMessage(getAuthErrorMessage(error));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-dark-bg p-4">
-      <div className="w-full max-w-md bg-dark-surface p-8 rounded-2xl shadow-xl border border-dark-border">
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="fixed top-4 right-4">
+        <ThemeToggle className="w-10 h-10" />
+      </div>
+      <div className="w-full max-w-md bg-surface p-8 rounded-2xl shadow-plate border border-line stagger">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 bg-brand rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-brand/20">
-            <Dumbbell size={32} className="text-white" />
+          <div className="w-16 h-16 bg-brand rounded-2xl flex items-center justify-center mb-4 shadow-plate">
+            <Dumbbell size={32} className="text-on-brand" />
           </div>
-          <h1 className="text-2xl font-bold text-white">TitanTrack</h1>
-          <p className="text-slate-400 text-center mt-2">
+          <h1 className="font-display text-3xl font-extrabold tracking-tight">
+            <span className="text-ink">TITAN</span><span className="text-brand">TRACK</span>
+          </h1>
+          <p className="text-muted text-center mt-2">
             {subtitle}
           </p>
         </div>
 
         {!isForgotPassword && (
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-lg bg-dark-bg mb-6" role="tablist" aria-label="Account access">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-canvas border border-line mb-6" role="tablist" aria-label="Account access">
             <button
               type="button"
               role="tab"
               aria-selected={!isSignUp}
               onClick={() => switchMode('signIn')}
-              className={`py-2 rounded-md text-sm font-medium ${!isSignUp ? 'bg-brand text-white' : 'text-slate-400'}`}
+              className={`py-2 rounded-md text-sm font-semibold transition-colors cursor-pointer ${!isSignUp ? 'bg-brand text-on-brand' : 'text-muted hover:text-ink'}`}
             >
               Sign in
             </button>
@@ -135,7 +154,7 @@ const AuthPage: React.FC = () => {
               role="tab"
               aria-selected={isSignUp}
               onClick={() => switchMode('signUp')}
-              className={`py-2 rounded-md text-sm font-medium ${isSignUp ? 'bg-brand text-white' : 'text-slate-400'}`}
+              className={`py-2 rounded-md text-sm font-semibold transition-colors cursor-pointer ${isSignUp ? 'bg-brand text-on-brand' : 'text-muted hover:text-ink'}`}
             >
               Create account
             </button>
@@ -148,49 +167,49 @@ const AuthPage: React.FC = () => {
               type="button"
               onClick={handleGoogleSignIn}
               disabled={!isFirebaseConfigured || isSubmitting}
-              className="w-full bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-900 font-semibold py-3 px-4 rounded-lg"
+              className="w-full bg-surface-2 border border-line hover:border-brand/50 disabled:opacity-50 text-ink font-semibold py-3 px-4 rounded-lg transition-colors cursor-pointer"
             >
               {isSubmitting ? 'Please wait...' : 'Continue with Google'}
             </button>
-            <p className="text-center text-xs text-slate-500 my-4">Or use your email</p>
+            <p className="text-center text-xs text-faint my-4 uppercase tracking-wide">Or use your email</p>
           </>
         )}
 
         {!isFirebaseConfigured && (
-          <p className="mb-4 rounded-lg border border-amber-700 bg-amber-950/40 p-3 text-sm text-amber-200" role="alert">
+          <p className="mb-4 rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm text-warn" role="alert">
             Firebase is not configured. Check the VITE_FIREBASE values in frontend/.env.local and restart the dev server.
           </p>
         )}
 
         {infoMessage && (
-          <output className="mb-4 block rounded-lg border border-emerald-800 bg-emerald-950/40 p-3 text-sm text-emerald-300">
+          <output className="mb-4 block rounded-lg border border-ok/40 bg-ok/10 p-3 text-sm text-ok">
             {infoMessage}
           </output>
         )}
 
         {errorMessage && (
-          <p className="mb-4 rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm text-red-300" role="alert">
+          <p className="mb-4 rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm text-danger" role="alert">
             {errorMessage}
           </p>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-300 mb-1">Email</label>
+            <label htmlFor="email" className="block text-sm font-medium text-muted mb-1">Email</label>
             <input
               id="email"
               type="email"
               autoComplete="email"
               value={email}
               onChange={event => setEmail(event.target.value)}
-              className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+              className="w-full bg-canvas border border-line rounded-lg px-4 py-2.5 text-ink focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
               required
             />
           </div>
           {!isForgotPassword && (
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label htmlFor="password" className="block text-sm font-medium text-slate-300">Password</label>
+                <label htmlFor="password" className="block text-sm font-medium text-muted">Password</label>
                 {!isSignUp && (
                   <button
                     type="button"
@@ -208,7 +227,7 @@ const AuthPage: React.FC = () => {
                 minLength={isSignUp ? 6 : undefined}
                 value={password}
                 onChange={event => setPassword(event.target.value)}
-                className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className="w-full bg-canvas border border-line rounded-lg px-4 py-2.5 text-ink focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                 required
               />
             </div>
@@ -216,7 +235,7 @@ const AuthPage: React.FC = () => {
           <button
             type="submit"
             disabled={!isFirebaseConfigured || isSubmitting}
-            className="w-full bg-brand hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3 px-4 rounded-lg mt-6 transition-colors shadow-lg shadow-brand/20"
+            className="w-full bg-brand hover:bg-brand-strong disabled:opacity-50 disabled:cursor-not-allowed text-on-brand font-bold uppercase tracking-wide font-display text-lg py-3 px-4 rounded-lg mt-6 transition-colors shadow-plate cursor-pointer"
           >
             {submitLabel}
           </button>
@@ -224,12 +243,26 @@ const AuthPage: React.FC = () => {
             <button
               type="button"
               onClick={() => switchMode('signIn')}
-              className="w-full text-center text-sm font-medium text-slate-400 hover:text-white"
+              className="w-full text-center text-sm font-medium text-muted hover:text-ink cursor-pointer"
             >
               Back to sign in
             </button>
           )}
         </form>
+
+        {!isForgotPassword && (
+          <div className="mt-6 pt-5 border-t border-line">
+            <button
+              type="button"
+              onClick={handleGuestSignIn}
+              disabled={!isFirebaseConfigured || isSubmitting}
+              className="w-full text-center text-sm font-semibold text-muted hover:text-brand disabled:opacity-50 cursor-pointer transition-colors"
+            >
+              Skip for now — try it as a guest
+            </button>
+            <p className="text-center text-xs text-faint mt-1">No email needed. Create an account later to sync.</p>
+          </div>
+        )}
       </div>
     </div>
   );

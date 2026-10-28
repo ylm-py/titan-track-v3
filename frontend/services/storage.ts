@@ -6,6 +6,7 @@ const defaultState: AppState = {
   profile: null,
   history: [],
   activeWorkout: null,
+  templates: [],
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -46,25 +47,45 @@ const isWorkoutSession = (value: unknown): boolean =>
   && value.exercises.every(isLoggedExercise)
   && (value.isEditingPast === undefined || typeof value.isEditingPast === 'boolean');
 
-const isAppState = (value: unknown): value is AppState =>
+const isTemplateExercise = (value: unknown): boolean =>
+  isRecord(value)
+  && typeof value.exerciseId === 'string'
+  && typeof value.name === 'string'
+  && typeof value.targetSets === 'number';
+
+const isWorkoutTemplate = (value: unknown): boolean =>
+  isRecord(value)
+  && typeof value.id === 'string'
+  && typeof value.name === 'string'
+  && typeof value.createdAt === 'string'
+  && Array.isArray(value.exercises)
+  && value.exercises.every(isTemplateExercise);
+
+const isAppState = (value: unknown): value is Omit<AppState, 'templates'> & { templates?: unknown } =>
   isRecord(value)
   && (value.profile === null || isUserProfile(value.profile))
   && Array.isArray(value.history)
   && value.history.every(isWorkoutSession)
-  && (value.activeWorkout === null || isWorkoutSession(value.activeWorkout));
+  && (value.activeWorkout === null || isWorkoutSession(value.activeWorkout))
+  && (value.templates === undefined || (Array.isArray(value.templates) && value.templates.every(isWorkoutTemplate)));
 
 const parseAppState = (value: unknown): AppState => {
   if (!isAppState(value)) {
     throw new Error('Saved workout data has an invalid format');
   }
 
-  return value;
+  return {
+    profile: value.profile,
+    history: value.history,
+    activeWorkout: value.activeWorkout,
+    templates: Array.isArray(value.templates) ? (value.templates as AppState['templates']) : [],
+  };
 };
 
-export const loadState = async (userId: string): Promise<AppState> => {
+export const loadState = async (userId: string, sync: boolean): Promise<AppState> => {
   const storageKey = `titantrack_data_${userId}`;
 
-  if (db) {
+  if (sync && db) {
     try {
       const docRef = doc(db, 'users', userId);
       const docSnap = await getDoc(docRef);
@@ -91,7 +112,7 @@ export const loadState = async (userId: string): Promise<AppState> => {
   }
 };
 
-export const saveState = async (userId: string, state: AppState): Promise<void> => {
+export const saveState = async (userId: string, state: AppState, sync: boolean): Promise<void> => {
   const storageKey = `titantrack_data_${userId}`;
 
   try {
@@ -101,7 +122,7 @@ export const saveState = async (userId: string, state: AppState): Promise<void> 
     console.error('Could not save state locally', err);
   }
 
-  if (db) {
+  if (sync && db) {
     try {
       const docRef = doc(db, 'users', userId);
       await setDoc(docRef, state);

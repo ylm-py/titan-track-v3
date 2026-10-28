@@ -1,21 +1,29 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import type { User } from 'firebase/auth';
-import type { AppState, UserProfile, WorkoutSession, WorkoutSet, Exercise } from '../types';
+import type { AppState, UserProfile, WorkoutSession, WorkoutSet, WorkoutTemplate, Exercise } from '../types';
 import { loadState, saveState } from '../services/storage';
-import { addCatalogExerciseToSession } from '../utils/exercises';
+import { addCatalogExerciseToSession, buildSessionFromTemplate, templateFromSession } from '../utils/exercises';
 import {
   auth,
   refreshEmailVerification as firebaseRefreshEmailVerification,
   sendVerificationEmail as firebaseSendVerificationEmail,
   sendPasswordReset as firebaseSendPasswordReset,
   signIn as firebaseSignIn,
+  signInAsGuest as firebaseSignInAsGuest,
   signInWithGoogle as firebaseSignInWithGoogle,
   signOut as firebaseSignOut,
   signUp as firebaseSignUp,
 } from '../services/firebase';
 
-const emptyState: AppState = { profile: null, history: [], activeWorkout: null };
+const emptyState: AppState = { profile: null, history: [], activeWorkout: null, templates: [] };
+
+// Cloud sync only runs for a real, verified account; guests stay local-only.
+const canSyncUser = (user: { emailVerified: boolean; isAnonymous: boolean } | null): boolean =>
+  Boolean(user && user.emailVerified && !user.isAnonymous);
+
+const canAccessApp = (user: { emailVerified: boolean; isAnonymous: boolean } | null): boolean =>
+  Boolean(user && (user.emailVerified || user.isAnonymous));
 
 interface AuthenticatedUser {
   uid: string;
@@ -33,8 +41,10 @@ const toAuthenticatedUser = (user: User | null): AuthenticatedUser | null => use
 
 interface AppContextType extends AppState {
   user: AuthenticatedUser | null;
+  isGuest: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
+  signInAsGuest: () => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -42,6 +52,9 @@ interface AppContextType extends AppState {
   refreshEmailVerification: () => Promise<boolean>;
   updateProfile: (profile: UserProfile) => void;
   startWorkout: (name?: string) => void;
+  startWorkoutFromTemplate: (template: WorkoutTemplate) => void;
+  saveActiveAsTemplate: (name: string) => void;
+  deleteTemplate: (templateId: string) => void;
   resumeWorkout: (session: WorkoutSession) => void;
   editPastWorkout: (session: WorkoutSession) => void;
   addExerciseToWorkout: (exercise: Exercise) => void;
@@ -77,14 +90,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setUser(toAuthenticatedUser(authenticatedUser));
       setIsInitialized(false);
 
-      if (!authenticatedUser?.emailVerified) {
+      if (!authenticatedUser || !canAccessApp(authenticatedUser)) {
         setState(emptyState);
         setIsInitialized(true);
         return;
       }
 
       try {
-        const loadedState = await loadState(authenticatedUser.uid);
+        const loadedState = await loadState(authenticatedUser.uid, canSyncUser(authenticatedUser));
         if (mounted && currentSequence === loadSequence) {
           setState(loadedState);
         }
@@ -102,13 +115,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, []);
 
   useEffect(() => {
-    if (isInitialized && user?.emailVerified) {
-      void saveState(user.uid, state);
+    if (isInitialized && user && canAccessApp(user)) {
+      void saveState(user.uid, state, canSyncUser(user));
     }
   }, [state, isInitialized, user]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     await firebaseSignIn(email, password);
+  }, []);
+
+  const signInAsGuest = useCallback(async () => {
+    const authenticatedUser = await firebaseSignInAsGuest();
+    setUser(toAuthenticatedUser(authenticatedUser));
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
@@ -118,7 +136,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (user?.isAnonymous && user.uid === authenticatedUser.uid && authenticatedUser.emailVerified) {
       setIsInitialized(false);
       try {
-        const loadedState = await loadState(authenticatedUser.uid);
+        const loadedState = await loadState(authenticatedUser.uid, canSyncUser(authenticatedUser));
         setState(loadedState);
       } finally {
         setIsInitialized(true);
@@ -153,7 +171,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     setIsInitialized(false);
     try {
-      const loadedState = await loadState(authenticatedUser.uid);
+      const loadedState = await loadState(authenticatedUser.uid, canSyncUser(authenticatedUser));
       setState(loadedState);
     } finally {
       setIsInitialized(true);
@@ -175,6 +193,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       durationMinutes: 0,
     };
     setState(prev => ({ ...prev, activeWorkout: newWorkout }));
+  }, []);
+
+  const startWorkoutFromTemplate = useCallback((template: WorkoutTemplate) => {
+    setState(prev => ({ ...prev, activeWorkout: buildSessionFromTemplate(template) }));
+  }, []);
+
+  const saveActiveAsTemplate = useCallback((name: string) => {
+    setState(prev => {
+      if (!prev.activeWorkout || prev.activeWorkout.exercises.length === 0) return prev;
+      const template = templateFromSession(prev.activeWorkout, name.trim() || prev.activeWorkout.name, []);
+      return { ...prev, templates: [template, ...prev.templates] };
+    });
+  }, []);
+
+  const deleteTemplate = useCallback((templateId: string) => {
+    setState(prev => ({ ...prev, templates: prev.templates.filter(template => template.id !== templateId) }));
   }, []);
 
   const resumeWorkout = useCallback((session: WorkoutSession) => {
@@ -327,8 +361,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const contextValue = useMemo<AppContextType>(() => ({
     ...state,
     user,
+    isGuest: Boolean(user?.isAnonymous),
     signIn,
     signInWithGoogle,
+    signInAsGuest,
     signUp,
     signOut,
     resetPassword,
@@ -336,6 +372,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     refreshEmailVerification,
     updateProfile,
     startWorkout,
+    startWorkoutFromTemplate,
+    saveActiveAsTemplate,
+    deleteTemplate,
     resumeWorkout,
     editPastWorkout,
     addExerciseToWorkout,
@@ -351,6 +390,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     user,
     signIn,
     signInWithGoogle,
+    signInAsGuest,
     signUp,
     signOut,
     resetPassword,
@@ -358,6 +398,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     refreshEmailVerification,
     updateProfile,
     startWorkout,
+    startWorkoutFromTemplate,
+    saveActiveAsTemplate,
+    deleteTemplate,
     resumeWorkout,
     editPastWorkout,
     addExerciseToWorkout,
@@ -372,9 +415,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   if (!isInitialized) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-dark-bg text-white space-y-4">
+      <div className="min-h-screen flex flex-col items-center justify-center text-ink space-y-4">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand"></div>
-        <p className="text-slate-400 font-medium animate-pulse">Loading your gains...</p>
+        <p className="text-muted font-medium animate-pulse">Loading your gains...</p>
       </div>
     );
   }

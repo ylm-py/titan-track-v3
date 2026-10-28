@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider, useAppContext } from './context/AppContext';
 import { ExerciseCatalogProvider } from './context/ExerciseCatalogContext';
+import { ThemeProvider } from './context/ThemeContext';
 import Layout from './components/Layout';
 import AuthPage from './pages/AuthPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
@@ -14,13 +15,17 @@ import HistoryPage from './pages/History';
 
 const Analytics = lazy(() => import('./pages/Analytics'));
 
+// Guests (anonymous) get full local access; only email/password accounts must verify.
+const hasAppAccess = (user: { emailVerified: boolean; isAnonymous: boolean } | null): boolean =>
+  Boolean(user && (user.emailVerified || user.isAnonymous));
+
 // Protected Route Wrapper
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, profile } = useAppContext();
   if (!user) {
     return <Navigate to="/auth" replace />;
   }
-  if (!user.emailVerified) {
+  if (!hasAppAccess(user)) {
     return <Navigate to="/verify-email" replace />;
   }
   if (!profile) {
@@ -37,7 +42,8 @@ const AppRoutes = () => {
 
   if (user) {
     const authenticatedPath = profile ? '/' : '/onboarding';
-    authElement = <Navigate to={user.emailVerified ? authenticatedPath : '/verify-email'} replace />;
+    authElement = <Navigate to={hasAppAccess(user) ? authenticatedPath : '/verify-email'} replace />;
+    // Anonymous guests can still open this screen to create a real account.
     verificationElement = user.emailVerified
       ? <Navigate to={authenticatedPath} replace />
       : <VerifyEmailPage />;
@@ -45,7 +51,7 @@ const AppRoutes = () => {
 
   if (!user) {
     onboardingElement = <Navigate to="/auth" replace />;
-  } else if (!user.emailVerified) {
+  } else if (!hasAppAccess(user)) {
     onboardingElement = <Navigate to="/verify-email" replace />;
   } else if (profile) {
     onboardingElement = <Navigate to="/" replace />;
@@ -62,7 +68,7 @@ const AppRoutes = () => {
         <Route path="workout" element={<WorkoutLogger />} />
         <Route path="exercises" element={<ExerciseLibrary />} />
         <Route path="history" element={<HistoryPage />} />
-        <Route path="analytics" element={<Suspense fallback={<p className="p-4 text-slate-400">Loading progress...</p>}><Analytics /></Suspense>} />
+        <Route path="analytics" element={<Suspense fallback={<p className="p-4 text-muted">Loading progress...</p>}><Analytics /></Suspense>} />
         <Route path="profile" element={<Profile />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
@@ -72,13 +78,15 @@ const AppRoutes = () => {
 
 const App: React.FC = () => {
   return (
-    <AppProvider>
-      <ExerciseCatalogProvider>
-        <HashRouter>
-          <AppRoutes />
-        </HashRouter>
-      </ExerciseCatalogProvider>
-    </AppProvider>
+    <ThemeProvider>
+      <AppProvider>
+        <ExerciseCatalogProvider>
+          <HashRouter>
+            <AppRoutes />
+          </HashRouter>
+        </ExerciseCatalogProvider>
+      </AppProvider>
+    </ThemeProvider>
   );
 };
 

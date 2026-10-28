@@ -68,64 +68,65 @@ const Analytics: React.FC = () => {
   if (history.length === 0) {
     return (
       <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
-        <Activity size={48} className="text-slate-600 mb-4" />
-        <h2 className="text-xl font-bold text-white">No Data Yet</h2>
-        <p className="text-slate-400 max-w-xs">Complete some workouts to see your progress charts and analytics here.</p>
+        <Activity size={48} className="text-faint mb-4" />
+        <h2 className="font-display text-xl font-bold text-ink uppercase tracking-wide">No Data Yet</h2>
+        <p className="text-muted max-w-xs">Complete some workouts to see your progress charts and analytics here.</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 pb-8 animate-in fade-in duration-500">
+    <div className="space-y-8 pb-8 stagger">
       <header>
-        <h1 className="text-2xl font-bold text-white mb-2">Analytics</h1>
-        <p className="text-slate-400 text-sm">Track your progress over time.</p>
+        <h1 className="font-display text-3xl font-extrabold text-ink mb-2 uppercase tracking-tight">Analytics</h1>
+        <p className="text-muted text-sm">Track your progress over time.</p>
       </header>
 
       {/* Stats Overview */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="bg-dark-surface border border-dark-border p-4 rounded-2xl">
-          <div className="flex items-center gap-2 text-slate-400 mb-2">
+        <div className="bg-surface border border-line p-4 rounded-2xl shadow-plate">
+          <div className="flex items-center gap-2 text-muted mb-2">
             <Calendar size={16} />
             <span className="text-sm font-medium">Total Workouts</span>
           </div>
-          <p className="text-3xl font-bold text-white">{history.length}</p>
+          <p className="font-mono text-3xl font-bold text-ink">{history.length}</p>
         </div>
-        <div className="bg-dark-surface border border-dark-border p-4 rounded-2xl">
-          <div className="flex items-center gap-2 text-slate-400 mb-2">
+        <div className="bg-surface border border-line p-4 rounded-2xl shadow-plate">
+          <div className="flex items-center gap-2 text-muted mb-2">
             <TrendingUp size={16} />
             <span className="text-sm font-medium">Total Volume</span>
           </div>
-          <p className="text-2xl font-bold text-brand-light">
-            {volumeData.reduce((acc, curr) => acc + curr.volume, 0).toLocaleString()} <span className="text-sm text-slate-500">kg</span>
+          <p className="font-mono text-2xl font-bold text-brand">
+            {volumeData.reduce((acc, curr) => acc + curr.volume, 0).toLocaleString()} <span className="text-sm text-faint">kg</span>
           </p>
         </div>
       </div>
 
       {/* Volume Chart */}
-      <section className="bg-dark-surface border border-dark-border p-4 md:p-6 rounded-2xl">
-        <h3 className="text-lg font-bold text-white mb-6">Workout Volume (Last 10)</h3>
+      <section className="bg-surface border border-line p-4 md:p-6 rounded-2xl shadow-plate">
+        <h3 className="font-display text-lg font-bold text-ink mb-6 uppercase tracking-wide">Workout Volume (Last 10)</h3>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={volumeData} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" vertical={false} />
               <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
               <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `${val/1000}k`} />
               <Tooltip
                 contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#f8fafc', borderRadius: '8px' }}
-                itemStyle={{ color: '#60a5fa' }}
+                itemStyle={{ color: '#f97316' }}
+                cursor={{ fill: 'rgba(148,163,184,0.12)' }}
                 formatter={(value) => [`${Number(value ?? 0)} kg`, 'Volume']}
               />
-              <Bar dataKey="volume" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="volume" fill="#e24a1c" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </section>
 
       {/* Muscle Group Distribution */}
-      <section className="bg-dark-surface border border-dark-border p-4 md:p-6 rounded-2xl">
-        <h3 className="text-lg font-bold text-white mb-2">Muscle Group Focus</h3>
-        <p className="text-xs text-slate-400 mb-6">Based on completed sets</p>
+      <section className="bg-surface border border-line p-4 md:p-6 rounded-2xl shadow-plate">
+        <h3 className="font-display text-lg font-bold text-ink mb-2 uppercase tracking-wide">Muscle Group Focus</h3>
+        <p className="text-xs text-muted mb-6">Based on completed sets</p>
         <div className="h-64 w-full flex items-center justify-center">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -148,7 +149,7 @@ const Analytics: React.FC = () => {
         </div>
         <div className="flex flex-wrap justify-center gap-3 mt-4">
             {muscleGroupData.map(entry => (
-            <div key={entry.name} className="flex items-center gap-1.5 text-xs text-slate-300">
+            <div key={entry.name} className="flex items-center gap-1.5 text-xs text-muted">
               <div className="w-3 h-3 rounded-full" style={{ backgroundColor: entry.fill }} />
               {entry.name}
             </div>
@@ -158,12 +159,12 @@ const Analytics: React.FC = () => {
 
       {/* Body Weight Trend (Simulated) */}
       {weightTrendData.length > 1 && (
-        <section className="bg-dark-surface border border-dark-border p-4 md:p-6 rounded-2xl">
-          <h3 className="text-lg font-bold text-white mb-6">Body Weight Trend</h3>
+        <section className="bg-surface border border-line p-4 md:p-6 rounded-2xl shadow-plate">
+          <h3 className="font-display text-lg font-bold text-ink mb-6 uppercase tracking-wide">Body Weight Trend</h3>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={weightTrendData} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" vertical={false} />
                 <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} domain={['dataMin - 2', 'dataMax + 2']} />
                 <Tooltip

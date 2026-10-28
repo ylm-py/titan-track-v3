@@ -10,6 +10,7 @@ import {
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInAnonymously,
   signInWithPopup,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
@@ -55,6 +56,11 @@ const requireAuth = (): Auth => {
 
 export const signIn = (email: string, password: string) =>
   signInWithEmailAndPassword(requireAuth(), email, password);
+
+export const signInAsGuest = async () => {
+  const credential = await signInAnonymously(requireAuth());
+  return credential.user;
+};
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
