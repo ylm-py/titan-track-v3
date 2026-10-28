@@ -195,6 +195,11 @@
       .lift:hover { transform: translateY(-3px); box-shadow: 0 1px 0 0 rgb(var(--ink) / 0.04), 0 20px 40px -18px rgb(var(--ink) / 0.35); }
     }
 
+    /* iOS safe-area insets (Dynamic Island / notch / home indicator) */
+    .safe-top { padding-top: env(safe-area-inset-top); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    .safe-x { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.001ms !important;

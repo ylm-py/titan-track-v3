@@ -43,7 +43,7 @@ const HistoryPage: React.FC = () => {
   return (
     <div className="h-full flex flex-col space-y-6 stagger">
       {toast && (
-        <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-ink text-canvas text-sm font-medium px-4 py-2.5 rounded-xl shadow-plate animate-pop-in">
+        <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-ink text-canvas text-sm font-medium px-4 py-2.5 rounded-xl shadow-plate animate-pop-in">
           {toast}
         </div>
       )}

@@ -36,13 +36,15 @@ const Layout: React.FC = () => {
     <div className="flex flex-col h-screen text-ink overflow-hidden">
       <TutorialOverlay />
       {/* Top bar (mobile) */}
-      <header className="md:hidden flex items-center justify-between px-4 h-14 border-b border-line bg-surface/80 backdrop-blur-sm sticky top-0 z-30">
-        <Wordmark />
-        <ThemeToggle className="w-10 h-10" />
+      <header className="md:hidden sticky top-0 z-30 border-b border-line bg-surface/80 backdrop-blur-sm safe-top safe-x">
+        <div className="flex items-center justify-between px-4 h-14">
+          <Wordmark />
+          <ThemeToggle className="w-10 h-10" />
+        </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto pb-24 md:pb-0 md:pl-20">
+      <main className="flex-1 overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-20 safe-x">
         <div className="max-w-4xl mx-auto p-4 md:p-8 h-full">
           <Outlet />
         </div>
@@ -50,7 +52,7 @@ const Layout: React.FC = () => {
 
       {/* Active Workout Floating Banner */}
       {activeWorkout && location.pathname !== '/workout' && (
-        <div className="fixed bottom-20 left-0 right-0 md:bottom-4 md:left-24 md:right-auto md:max-w-sm p-2 z-40">
+        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-0 right-0 md:bottom-4 md:left-24 md:right-auto md:max-w-sm p-2 z-40 safe-x">
           <NavLink
             to="/workout"
             className="flex items-center justify-between bg-brand text-on-brand p-3 rounded-xl shadow-plate ring-1 ring-brand-strong/40"
@@ -72,7 +74,7 @@ const Layout: React.FC = () => {
       )}
 
       {/* Bottom Navigation (Mobile) */}
-      <nav className="md:hidden fixed bottom-0 w-full bg-surface/90 backdrop-blur-md border-t border-line z-50">
+      <nav className="md:hidden fixed bottom-0 w-full bg-surface/90 backdrop-blur-md border-t border-line z-50 safe-bottom safe-x">
         <div className="flex justify-around items-center h-16">
           {navItems.map((item) => (
             <NavLink

@@ -144,7 +144,7 @@ const AuthPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="fixed top-4 right-4">
+      <div className="fixed top-4 right-4 safe-top safe-x z-10">
         <ThemeToggle className="w-10 h-10" />
       </div>
       <div className="w-full max-w-md bg-surface p-8 rounded-2xl shadow-plate border border-line stagger">

@@ -44,7 +44,7 @@ const Landing: React.FC = () => {
   return (
     <div className="min-h-screen bg-canvas text-ink overflow-x-hidden">
       {/* Nav */}
-      <header className="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
+      <header className="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between safe-top safe-x">
         <div className="flex items-center gap-2">
           <div className="h-9 w-9 rounded-xl bg-brand text-on-brand flex items-center justify-center">
             <Dumbbell size={20} />

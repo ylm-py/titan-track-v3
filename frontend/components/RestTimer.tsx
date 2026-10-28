@@ -18,7 +18,7 @@ const RestTimer: React.FC<RestTimerProps> = ({ remaining, total, onAdjust, onSki
   const progress = total > 0 ? Math.max(0, Math.min(1, remaining / total)) : 0;
 
   return (
-    <div className="fixed inset-x-0 bottom-20 md:bottom-6 z-40 flex justify-center px-4 pointer-events-none">
+    <div className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 z-40 flex justify-center px-4 pointer-events-none">
       <div className="pointer-events-auto w-full max-w-md bg-surface border border-brand/40 rounded-2xl shadow-plate overflow-hidden">
         <div className="h-1 bg-brand/15">
           <div
