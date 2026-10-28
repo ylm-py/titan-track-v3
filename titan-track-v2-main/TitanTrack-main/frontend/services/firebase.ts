@@ -9,6 +9,7 @@ import {
   linkWithPopup,
   reload,
   sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithPopup,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
@@ -139,3 +140,5 @@ export const signUp = async (email: string, password: string) => {
 };
 
 export const signOut = () => firebaseSignOut(requireAuth());
+
+export const sendPasswordReset = (email: string) => sendPasswordResetEmail(requireAuth(), email);

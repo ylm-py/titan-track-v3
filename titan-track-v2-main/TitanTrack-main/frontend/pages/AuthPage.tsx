@@ -4,7 +4,7 @@ import { Dumbbell } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { isFirebaseConfigured } from '../services/firebase';
 
-type AuthMode = 'signIn' | 'signUp';
+type AuthMode = 'signIn' | 'signUp' | 'forgotPassword';
 
 const getAuthErrorMessage = (error: unknown): string => {
   if (!(error instanceof FirebaseError)) {
@@ -34,32 +34,54 @@ const getAuthErrorMessage = (error: unknown): string => {
       return 'This Google account is already linked to another TitanTrack account.';
     case 'auth/too-many-requests':
       return 'Too many attempts. Wait a while, then try again.';
+    case 'auth/missing-email':
+      return 'Enter the email address for your account.';
     default:
       return error.message;
   }
 };
 
 const AuthPage: React.FC = () => {
-  const { signIn, signInWithGoogle, signUp } = useAppContext();
+  const { signIn, signInWithGoogle, signUp, resetPassword } = useAppContext();
   const [mode, setMode] = useState<AuthMode>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [infoMessage, setInfoMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isSignUp = mode === 'signUp';
+  const isForgotPassword = mode === 'forgotPassword';
   let submitLabel = isSignUp ? 'Create account' : 'Sign in';
+  if (isForgotPassword) {
+    submitLabel = 'Send reset link';
+  }
   if (isSubmitting) {
     submitLabel = 'Please wait...';
   }
 
+  let subtitle = isSignUp ? 'Create an account to save your training.' : 'Sign in to continue tracking your training.';
+  if (isForgotPassword) {
+    subtitle = 'Enter your email to receive a password reset link.';
+  }
+
+  const switchMode = (nextMode: AuthMode) => {
+    setMode(nextMode);
+    setErrorMessage('');
+    setInfoMessage('');
+  };
+
   const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage('');
+    setInfoMessage('');
     setIsSubmitting(true);
 
     try {
-      if (isSignUp) {
+      if (isForgotPassword) {
+        await resetPassword(email.trim());
+        setInfoMessage('If an account exists for this email, a password reset link has been sent.');
+      } else if (isSignUp) {
         await signUp(email.trim(), password);
       } else {
         await signIn(email.trim(), password);
@@ -93,45 +115,57 @@ const AuthPage: React.FC = () => {
           </div>
           <h1 className="text-2xl font-bold text-white">TitanTrack</h1>
           <p className="text-slate-400 text-center mt-2">
-            {isSignUp ? 'Create an account to save your training.' : 'Sign in to continue tracking your training.'}
+            {subtitle}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-lg bg-dark-bg mb-6" role="tablist" aria-label="Account access">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!isSignUp}
-            onClick={() => { setMode('signIn'); setErrorMessage(''); }}
-            className={`py-2 rounded-md text-sm font-medium ${!isSignUp ? 'bg-brand text-white' : 'text-slate-400'}`}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isSignUp}
-            onClick={() => { setMode('signUp'); setErrorMessage(''); }}
-            className={`py-2 rounded-md text-sm font-medium ${isSignUp ? 'bg-brand text-white' : 'text-slate-400'}`}
-          >
-            Create account
-          </button>
-        </div>
+        {!isForgotPassword && (
+          <div className="grid grid-cols-2 gap-2 p-1 rounded-lg bg-dark-bg mb-6" role="tablist" aria-label="Account access">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isSignUp}
+              onClick={() => switchMode('signIn')}
+              className={`py-2 rounded-md text-sm font-medium ${!isSignUp ? 'bg-brand text-white' : 'text-slate-400'}`}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isSignUp}
+              onClick={() => switchMode('signUp')}
+              className={`py-2 rounded-md text-sm font-medium ${isSignUp ? 'bg-brand text-white' : 'text-slate-400'}`}
+            >
+              Create account
+            </button>
+          </div>
+        )}
 
-        <button
-          type="button"
-          onClick={handleGoogleSignIn}
-          disabled={!isFirebaseConfigured || isSubmitting}
-          className="w-full bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-900 font-semibold py-3 px-4 rounded-lg"
-        >
-          {isSubmitting ? 'Please wait...' : 'Continue with Google'}
-        </button>
-        <p className="text-center text-xs text-slate-500 my-4">Or use your email</p>
+        {!isForgotPassword && (
+          <>
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={!isFirebaseConfigured || isSubmitting}
+              className="w-full bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-900 font-semibold py-3 px-4 rounded-lg"
+            >
+              {isSubmitting ? 'Please wait...' : 'Continue with Google'}
+            </button>
+            <p className="text-center text-xs text-slate-500 my-4">Or use your email</p>
+          </>
+        )}
 
         {!isFirebaseConfigured && (
           <p className="mb-4 rounded-lg border border-amber-700 bg-amber-950/40 p-3 text-sm text-amber-200" role="alert">
             Firebase is not configured. Check the VITE_FIREBASE values in frontend/.env.local and restart the dev server.
           </p>
+        )}
+
+        {infoMessage && (
+          <output className="mb-4 block rounded-lg border border-emerald-800 bg-emerald-950/40 p-3 text-sm text-emerald-300">
+            {infoMessage}
+          </output>
         )}
 
         {errorMessage && (
@@ -153,19 +187,32 @@ const AuthPage: React.FC = () => {
               required
             />
           </div>
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-slate-300 mb-1">Password</label>
-            <input
-              id="password"
-              type="password"
-              autoComplete={isSignUp ? 'new-password' : 'current-password'}
-              minLength={isSignUp ? 6 : undefined}
-              value={password}
-              onChange={event => setPassword(event.target.value)}
-              className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
-              required
-            />
-          </div>
+          {!isForgotPassword && (
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="password" className="block text-sm font-medium text-slate-300">Password</label>
+                {!isSignUp && (
+                  <button
+                    type="button"
+                    onClick={() => switchMode('forgotPassword')}
+                    className="text-xs font-medium text-brand hover:text-brand-dark"
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              <input
+                id="password"
+                type="password"
+                autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                minLength={isSignUp ? 6 : undefined}
+                value={password}
+                onChange={event => setPassword(event.target.value)}
+                className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                required
+              />
+            </div>
+          )}
           <button
             type="submit"
             disabled={!isFirebaseConfigured || isSubmitting}
@@ -173,6 +220,15 @@ const AuthPage: React.FC = () => {
           >
             {submitLabel}
           </button>
+          {isForgotPassword && (
+            <button
+              type="button"
+              onClick={() => switchMode('signIn')}
+              className="w-full text-center text-sm font-medium text-slate-400 hover:text-white"
+            >
+              Back to sign in
+            </button>
+          )}
         </form>
       </div>
     </div>

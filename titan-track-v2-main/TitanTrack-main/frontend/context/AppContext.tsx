@@ -8,6 +8,7 @@ import {
   auth,
   refreshEmailVerification as firebaseRefreshEmailVerification,
   sendVerificationEmail as firebaseSendVerificationEmail,
+  sendPasswordReset as firebaseSendPasswordReset,
   signIn as firebaseSignIn,
   signInWithGoogle as firebaseSignInWithGoogle,
   signOut as firebaseSignOut,
@@ -36,6 +37,7 @@ interface AppContextType extends AppState {
   signInWithGoogle: () => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   sendVerificationEmail: () => Promise<void>;
   refreshEmailVerification: () => Promise<boolean>;
   updateProfile: (profile: UserProfile) => void;
@@ -131,6 +133,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const signOut = useCallback(async () => {
     await firebaseSignOut();
+  }, []);
+
+  const resetPassword = useCallback(async (email: string) => {
+    await firebaseSendPasswordReset(email);
   }, []);
 
   const sendVerificationEmail = useCallback(async () => {
@@ -325,6 +331,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     signInWithGoogle,
     signUp,
     signOut,
+    resetPassword,
     sendVerificationEmail,
     refreshEmailVerification,
     updateProfile,
@@ -346,6 +353,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     signInWithGoogle,
     signUp,
     signOut,
+    resetPassword,
     sendVerificationEmail,
     refreshEmailVerification,
     updateProfile,
