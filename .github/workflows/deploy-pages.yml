@@ -25,6 +25,11 @@ jobs:
         with:
           node-version: 20
 
+      - name: Update npm
+        # Works around a bug in older npm releases ("Cannot read properties of
+        # null (reading 'edgesOut')") when resolving a workspace tree without a lockfile.
+        run: npm install -g npm@latest
+
       - name: Install dependencies
         # Install against the public npm registry.
         run: |
