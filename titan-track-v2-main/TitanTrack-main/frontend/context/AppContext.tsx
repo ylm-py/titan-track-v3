@@ -1,0 +1,387 @@
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import type { User } from 'firebase/auth';
+import type { AppState, UserProfile, WorkoutSession, WorkoutSet, Exercise } from '../types';
+import { loadState, saveState } from '../services/storage';
+import { addCatalogExerciseToSession } from '../utils/exercises';
+import {
+  auth,
+  refreshEmailVerification as firebaseRefreshEmailVerification,
+  sendVerificationEmail as firebaseSendVerificationEmail,
+  signIn as firebaseSignIn,
+  signInWithGoogle as firebaseSignInWithGoogle,
+  signOut as firebaseSignOut,
+  signUp as firebaseSignUp,
+} from '../services/firebase';
+
+const emptyState: AppState = { profile: null, history: [], activeWorkout: null };
+
+interface AuthenticatedUser {
+  uid: string;
+  email: string | null;
+  emailVerified: boolean;
+  isAnonymous: boolean;
+}
+
+const toAuthenticatedUser = (user: User | null): AuthenticatedUser | null => user ? ({
+  uid: user.uid,
+  email: user.email,
+  emailVerified: user.emailVerified,
+  isAnonymous: user.isAnonymous,
+}) : null;
+
+interface AppContextType extends AppState {
+  user: AuthenticatedUser | null;
+  signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
+  signUp: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  sendVerificationEmail: () => Promise<void>;
+  refreshEmailVerification: () => Promise<boolean>;
+  updateProfile: (profile: UserProfile) => void;
+  startWorkout: (name?: string) => void;
+  resumeWorkout: (session: WorkoutSession) => void;
+  editPastWorkout: (session: WorkoutSession) => void;
+  addExerciseToWorkout: (exercise: Exercise) => void;
+  updateSet: (exerciseId: string, setId: string, updates: Partial<WorkoutSet>) => void;
+  addSet: (exerciseId: string) => void;
+  removeSet: (exerciseId: string, setId: string) => void;
+  removeExercise: (exerciseId: string) => void;
+  finishWorkout: () => void;
+  cancelWorkout: () => void;
+  deleteWorkoutFromHistory: (sessionId: string) => void;
+}
+
+const AppContext = createContext<AppContextType | undefined>(undefined);
+
+export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [state, setState] = useState<AppState>(emptyState);
+  const [user, setUser] = useState<AuthenticatedUser | null>(null);
+  const [isInitialized, setIsInitialized] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    let loadSequence = 0;
+
+    if (!auth) {
+      setIsInitialized(true);
+      return;
+    }
+
+    const unsubscribe = onAuthStateChanged(auth, async authenticatedUser => {
+      if (!mounted) return;
+
+      const currentSequence = ++loadSequence;
+      setUser(toAuthenticatedUser(authenticatedUser));
+      setIsInitialized(false);
+
+      if (!authenticatedUser?.emailVerified) {
+        setState(emptyState);
+        setIsInitialized(true);
+        return;
+      }
+
+      try {
+        const loadedState = await loadState(authenticatedUser.uid);
+        if (mounted && currentSequence === loadSequence) {
+          setState(loadedState);
+        }
+      } finally {
+        if (mounted && currentSequence === loadSequence) {
+          setIsInitialized(true);
+        }
+      }
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isInitialized && user?.emailVerified) {
+      void saveState(user.uid, state);
+    }
+  }, [state, isInitialized, user]);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    await firebaseSignIn(email, password);
+  }, []);
+
+  const signInWithGoogle = useCallback(async () => {
+    const authenticatedUser = await firebaseSignInWithGoogle();
+    setUser(toAuthenticatedUser(authenticatedUser));
+
+    if (user?.isAnonymous && user.uid === authenticatedUser.uid && authenticatedUser.emailVerified) {
+      setIsInitialized(false);
+      try {
+        const loadedState = await loadState(authenticatedUser.uid);
+        setState(loadedState);
+      } finally {
+        setIsInitialized(true);
+      }
+    }
+  }, [user]);
+
+  const signUp = useCallback(async (email: string, password: string) => {
+    const authenticatedUser = await firebaseSignUp(email, password);
+    setUser(toAuthenticatedUser(authenticatedUser));
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await firebaseSignOut();
+  }, []);
+
+  const sendVerificationEmail = useCallback(async () => {
+    await firebaseSendVerificationEmail();
+  }, []);
+
+  const refreshEmailVerification = useCallback(async () => {
+    const authenticatedUser = await firebaseRefreshEmailVerification();
+    setUser(toAuthenticatedUser(authenticatedUser));
+
+    if (!authenticatedUser?.emailVerified) {
+      return false;
+    }
+
+    setIsInitialized(false);
+    try {
+      const loadedState = await loadState(authenticatedUser.uid);
+      setState(loadedState);
+    } finally {
+      setIsInitialized(true);
+    }
+
+    return true;
+  }, []);
+
+  const updateProfile = useCallback((profile: UserProfile) => {
+    setState(prev => ({ ...prev, profile }));
+  }, []);
+
+  const startWorkout = useCallback((name: string = 'Custom Workout') => {
+    const newWorkout: WorkoutSession = {
+      id: `ws_${Date.now()}`,
+      date: new Date().toISOString(),
+      name,
+      exercises: [],
+      durationMinutes: 0,
+    };
+    setState(prev => ({ ...prev, activeWorkout: newWorkout }));
+  }, []);
+
+  const resumeWorkout = useCallback((session: WorkoutSession) => {
+    setState(prev => ({ ...prev, activeWorkout: session }));
+  }, []);
+
+  const editPastWorkout = useCallback((session: WorkoutSession) => {
+    setState(prev => ({
+      ...prev,
+      activeWorkout: { ...session, isEditingPast: true }
+    }));
+  }, []);
+
+  const addExerciseToWorkout = useCallback((exercise: Exercise) => {
+    setState(prev => {
+      const activeWorkout = addCatalogExerciseToSession(prev.activeWorkout, exercise);
+      return activeWorkout === prev.activeWorkout ? prev : { ...prev, activeWorkout };
+    });
+  }, []);
+
+  const updateSet = useCallback((exerciseId: string, setId: string, updates: Partial<WorkoutSet>) => {
+    setState(prev => {
+      if (!prev.activeWorkout) return prev;
+
+      const updatedExercises = prev.activeWorkout.exercises.map(ex => {
+        if (ex.id !== exerciseId) return ex;
+        return {
+          ...ex,
+          sets: ex.sets.map(set => set.id === setId ? { ...set, ...updates } : set)
+        };
+      });
+
+      return {
+        ...prev,
+        activeWorkout: {
+          ...prev.activeWorkout,
+          exercises: updatedExercises
+        }
+      };
+    });
+  }, []);
+
+  const addSet = useCallback((exerciseId: string) => {
+    setState(prev => {
+      if (!prev.activeWorkout) return prev;
+
+      const updatedExercises = prev.activeWorkout.exercises.map(ex => {
+        if (ex.id !== exerciseId) return ex;
+
+        const lastSet = ex.sets.at(-1);
+        const newSet: WorkoutSet = {
+          id: `set_${Date.now()}`,
+          reps: lastSet ? lastSet.reps : 0,
+          weight: lastSet ? lastSet.weight : 0,
+          completed: false
+        };
+
+        return {
+          ...ex,
+          sets: [...ex.sets, newSet]
+        };
+      });
+
+      return {
+        ...prev,
+        activeWorkout: {
+          ...prev.activeWorkout,
+          exercises: updatedExercises
+        }
+      };
+    });
+  }, []);
+
+  const removeSet = useCallback((exerciseId: string, setId: string) => {
+    setState(prev => {
+      if (!prev.activeWorkout) return prev;
+
+      const updatedExercises = prev.activeWorkout.exercises.map(ex => {
+        if (ex.id !== exerciseId) return ex;
+        return {
+          ...ex,
+          sets: ex.sets.filter(set => set.id !== setId)
+        };
+      });
+
+      return {
+        ...prev,
+        activeWorkout: {
+          ...prev.activeWorkout,
+          exercises: updatedExercises
+        }
+      };
+    });
+  }, []);
+
+  const removeExercise = useCallback((exerciseId: string) => {
+    setState(prev => {
+      if (!prev.activeWorkout) return prev;
+      return {
+        ...prev,
+        activeWorkout: {
+          ...prev.activeWorkout,
+          exercises: prev.activeWorkout.exercises.filter(ex => ex.id !== exerciseId)
+        }
+      };
+    });
+  }, []);
+
+  const finishWorkout = useCallback(() => {
+    setState(prev => {
+      if (!prev.activeWorkout) return prev;
+
+      const isEditing = prev.activeWorkout.isEditingPast;
+      const completedWorkout: WorkoutSession = { ...prev.activeWorkout };
+      delete completedWorkout.isEditingPast;
+
+      if (!isEditing) {
+        const startTime = new Date(prev.activeWorkout.date).getTime();
+        const endTime = Date.now();
+        const durationMinutes = Math.round((endTime - startTime) / 60000);
+        completedWorkout.durationMinutes = durationMinutes > 0 ? durationMinutes : 1;
+      }
+
+      let newHistory;
+      if (isEditing) {
+        newHistory = prev.history.map(w => w.id === completedWorkout.id ? completedWorkout : w);
+      } else {
+        newHistory = [completedWorkout, ...prev.history];
+      }
+
+      return {
+        ...prev,
+        history: newHistory,
+        activeWorkout: null
+      };
+    });
+  }, []);
+
+  const cancelWorkout = useCallback(() => {
+    setState(prev => ({ ...prev, activeWorkout: null }));
+  }, []);
+
+  const deleteWorkoutFromHistory = useCallback((sessionId: string) => {
+    setState(prev => ({
+      ...prev,
+      history: prev.history.filter(w => w.id !== sessionId)
+    }));
+  }, []);
+
+  const contextValue = useMemo<AppContextType>(() => ({
+    ...state,
+    user,
+    signIn,
+    signInWithGoogle,
+    signUp,
+    signOut,
+    sendVerificationEmail,
+    refreshEmailVerification,
+    updateProfile,
+    startWorkout,
+    resumeWorkout,
+    editPastWorkout,
+    addExerciseToWorkout,
+    updateSet,
+    addSet,
+    removeSet,
+    removeExercise,
+    finishWorkout,
+    cancelWorkout,
+    deleteWorkoutFromHistory,
+  }), [
+    state,
+    user,
+    signIn,
+    signInWithGoogle,
+    signUp,
+    signOut,
+    sendVerificationEmail,
+    refreshEmailVerification,
+    updateProfile,
+    startWorkout,
+    resumeWorkout,
+    editPastWorkout,
+    addExerciseToWorkout,
+    updateSet,
+    addSet,
+    removeSet,
+    removeExercise,
+    finishWorkout,
+    cancelWorkout,
+    deleteWorkoutFromHistory,
+  ]);
+
+  if (!isInitialized) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-dark-bg text-white space-y-4">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand"></div>
+        <p className="text-slate-400 font-medium animate-pulse">Loading your gains...</p>
+      </div>
+    );
+  }
+
+  return (
+    <AppContext.Provider value={contextValue}>
+      {children}
+    </AppContext.Provider>
+  );
+};
+
+export const useAppContext = () => {
+  const context = useContext(AppContext);
+  if (context === undefined) {
+    throw new Error('useAppContext must be used within an AppProvider');
+  }
+  return context;
+};

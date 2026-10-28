@@ -1,0 +1,53 @@
+export type MuscleGroup = 'Chest' | 'Back' | 'Legs' | 'Arms' | 'Shoulders' | 'Core' | 'Cardio' | 'Full Body' | 'Neck';
+
+export interface Exercise {
+  id: string;
+  name: string;
+  muscleGroup: MuscleGroup;
+  description: string;
+  imageUrl: string;
+  category?: string;
+  equipment?: string;
+  target?: string;
+  steps?: string[];
+  attribution?: string;
+}
+
+export interface WorkoutSet {
+  id: string;
+  reps: number;
+  weight: number;
+  completed: boolean;
+}
+
+export interface LoggedExercise {
+  id: string;
+  exerciseId: string;
+  name?: string;
+  muscleGroup?: MuscleGroup;
+  sets: WorkoutSet[];
+}
+
+export interface WorkoutSession {
+  id: string;
+  date: string; // ISO string
+  name: string;
+  exercises: LoggedExercise[];
+  durationMinutes: number;
+  isEditingPast?: boolean;
+}
+
+export interface UserProfile {
+  name: string;
+  age: number;
+  height: number; // cm
+  weight: number; // kg
+  goalWeight: number; // kg
+  preferredWorkoutTime?: string; // HH:mm
+}
+
+export interface AppState {
+  profile: UserProfile | null;
+  history: WorkoutSession[];
+  activeWorkout: WorkoutSession | null;
+}

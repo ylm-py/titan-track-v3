@@ -1,0 +1,19 @@
+{
+  "name": "titantrack",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "import:exercises": "node scripts/importExercises.mjs",
+    "test:import": "node --test scripts/importExercises.test.mjs",
+    "test:catalog": "node --experimental-strip-types --test scripts/exerciseCatalog.test.mjs",
+    "dev": "npm run dev --workspace frontend",
+    "typecheck": "npm run typecheck --workspace frontend",
+    "build": "npm run typecheck && npm run build --workspace frontend",
+    "preview": "npm run preview --workspace frontend"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.0"
+  }
+}

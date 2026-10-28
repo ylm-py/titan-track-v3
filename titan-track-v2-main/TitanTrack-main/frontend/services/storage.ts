@@ -1,0 +1,112 @@
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import type { AppState } from '../types';
+import { db } from './firebase';
+
+const defaultState: AppState = {
+  profile: null,
+  history: [],
+  activeWorkout: null,
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isUserProfile = (value: unknown): boolean => {
+  if (!isRecord(value)) return false;
+
+  return typeof value.name === 'string'
+    && typeof value.age === 'number'
+    && typeof value.height === 'number'
+    && typeof value.weight === 'number'
+    && typeof value.goalWeight === 'number'
+    && (value.preferredWorkoutTime === undefined || typeof value.preferredWorkoutTime === 'string');
+};
+
+const isWorkoutSet = (value: unknown): boolean =>
+  isRecord(value)
+  && typeof value.id === 'string'
+  && typeof value.reps === 'number'
+  && typeof value.weight === 'number'
+  && typeof value.completed === 'boolean';
+
+const isLoggedExercise = (value: unknown): boolean =>
+  isRecord(value)
+  && typeof value.id === 'string'
+  && typeof value.exerciseId === 'string'
+  && Array.isArray(value.sets)
+  && value.sets.every(isWorkoutSet);
+
+const isWorkoutSession = (value: unknown): boolean =>
+  isRecord(value)
+  && typeof value.id === 'string'
+  && typeof value.date === 'string'
+  && typeof value.name === 'string'
+  && typeof value.durationMinutes === 'number'
+  && Array.isArray(value.exercises)
+  && value.exercises.every(isLoggedExercise)
+  && (value.isEditingPast === undefined || typeof value.isEditingPast === 'boolean');
+
+const isAppState = (value: unknown): value is AppState =>
+  isRecord(value)
+  && (value.profile === null || isUserProfile(value.profile))
+  && Array.isArray(value.history)
+  && value.history.every(isWorkoutSession)
+  && (value.activeWorkout === null || isWorkoutSession(value.activeWorkout));
+
+const parseAppState = (value: unknown): AppState => {
+  if (!isAppState(value)) {
+    throw new Error('Saved workout data has an invalid format');
+  }
+
+  return value;
+};
+
+export const loadState = async (userId: string): Promise<AppState> => {
+  const storageKey = `titantrack_data_${userId}`;
+
+  if (db) {
+    try {
+      const docRef = doc(db, 'users', userId);
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+        const state = parseAppState(docSnap.data());
+        localStorage.setItem(storageKey, JSON.stringify(state));
+        return state;
+      }
+    } catch (err) {
+      console.error('Could not load Firestore state; falling back to local storage', err);
+    }
+  }
+
+  try {
+    const serializedState = localStorage.getItem(storageKey);
+    if (serializedState === null) {
+      return defaultState;
+    }
+    const savedState: unknown = JSON.parse(serializedState);
+    return parseAppState(savedState);
+  } catch (err) {
+    console.error('Could not load state', err);
+    return defaultState;
+  }
+};
+
+export const saveState = async (userId: string, state: AppState): Promise<void> => {
+  const storageKey = `titantrack_data_${userId}`;
+
+  try {
+    const serializedState = JSON.stringify(state);
+    localStorage.setItem(storageKey, serializedState);
+  } catch (err) {
+    console.error('Could not save state locally', err);
+  }
+
+  if (db) {
+    try {
+      const docRef = doc(db, 'users', userId);
+      await setDoc(docRef, state);
+    } catch (err) {
+      console.error('Could not save state to Firestore', err);
+    }
+  }
+};
