@@ -18,6 +18,7 @@ import Landing from './pages/Landing';
 import Dashboard from './pages/Dashboard';
 import WorkoutLogger from './pages/WorkoutLogger';
 import Routines from './pages/Routines';
+import Plan from './pages/Plan';
 import ExerciseLibrary from './pages/ExerciseLibrary';
 import Profile from './pages/Profile';
 import HistoryPage from './pages/History';
@@ -102,6 +103,7 @@ const AppRoutes = () => {
       <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route index element={<Dashboard />} />
         <Route path="workout" element={<WorkoutLogger />} />
+        <Route path="plan" element={<Plan />} />
         <Route path="routines" element={<Routines />} />
         <Route path="exercises" element={<ExerciseLibrary />} />
         <Route path="history" element={<HistoryPage />} />

@@ -1,12 +1,12 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, Plus, History, ChevronRight, Flame, Dumbbell, ClipboardList, Trash2, CloudUpload } from 'lucide-react';
+import { Play, Plus, History, ChevronRight, Flame, Dumbbell, ClipboardList, Trash2, CloudUpload, CalendarDays, Moon } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import AnimatedNumber from '../components/AnimatedNumber';
 import type { WorkoutTemplate } from '../types';
 
 const Dashboard: React.FC = () => {
-  const { profile, history, activeWorkout, templates, isGuest, startWorkout, startWorkoutFromTemplate, deleteTemplate } = useAppContext();
+  const { profile, history, activeWorkout, templates, program, isGuest, startWorkout, startWorkoutFromTemplate, deleteTemplate } = useAppContext();
   const navigate = useNavigate();
 
   const recentWorkouts = history.slice(0, 3);
@@ -17,6 +17,12 @@ const Dashboard: React.FC = () => {
   );
   const weekStart = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const workoutsThisWeek = history.filter(session => new Date(session.date).getTime() >= weekStart).length;
+
+  const todayWeekday = new Date().getDay();
+  const todayDay = program?.days.find(day => day.weekday === todayWeekday) ?? null;
+  const todayTemplate = todayDay?.templateId
+    ? templates.find(template => template.id === todayDay.templateId) ?? null
+    : null;
 
   const handleStartEmpty = () => {
     if (activeWorkout) {
@@ -91,6 +97,51 @@ const Dashboard: React.FC = () => {
           </div>
         ))}
       </section>
+
+      {/* Today's plan */}
+      {program && (
+        <section>
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="font-display text-xl font-bold uppercase tracking-wide text-ink">Today's Plan</h2>
+            <button onClick={() => navigate('/plan')} className="text-brand text-sm font-semibold hover:underline cursor-pointer">
+              View week
+            </button>
+          </div>
+          {todayTemplate ? (
+            <button
+              onClick={() => handleStartTemplate(todayTemplate)}
+              className="w-full flex items-center justify-between bg-surface border border-brand/40 p-5 rounded-2xl hover:border-brand transition-colors shadow-plate group cursor-pointer text-left"
+            >
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="bg-brand/15 text-brand p-3 rounded-xl shrink-0">
+                  <CalendarDays size={24} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-brand text-xs uppercase tracking-wide font-semibold">{program.name}</p>
+                  <h3 className="font-display font-bold text-xl uppercase tracking-wide text-ink leading-none mt-0.5 truncate">{todayTemplate.name}</h3>
+                  <p className="text-muted text-sm mt-1">{todayTemplate.exercises.length} exercises scheduled</p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 bg-brand text-on-brand font-display font-bold uppercase tracking-wide text-sm px-4 py-2 rounded-xl shrink-0 group-hover:bg-brand-strong transition-colors">
+                <Play size={16} className="fill-current" /> Start
+              </span>
+            </button>
+          ) : (
+            <button
+              onClick={() => navigate('/plan')}
+              className="w-full flex items-center gap-4 bg-surface border border-line p-5 rounded-2xl hover:border-brand/40 transition-colors cursor-pointer text-left"
+            >
+              <div className="bg-cool/15 text-cool p-3 rounded-xl">
+                <Moon size={24} />
+              </div>
+              <div>
+                <h3 className="font-display font-bold text-xl uppercase tracking-wide text-ink leading-none">Rest day</h3>
+                <p className="text-muted text-sm mt-1">No session scheduled today. Recover and refuel.</p>
+              </div>
+            </button>
+          )}
+        </section>
+      )}
 
       {/* Quick Actions */}
       <section>

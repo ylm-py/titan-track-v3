@@ -66,10 +66,24 @@ export interface BodyweightEntry {
   weight: number; // kg
 }
 
+export interface ProgramDay {
+  weekday: number; // 0 = Sunday … 6 = Saturday
+  templateId: string | null; // null = rest day
+  label: string;
+}
+
+export interface Program {
+  id: string;
+  name: string;
+  days: ProgramDay[]; // exactly 7, indexed by weekday 0…6
+  createdAt: string; // ISO string
+}
+
 export interface AppState {
   profile: UserProfile | null;
   history: WorkoutSession[];
   activeWorkout: WorkoutSession | null;
   templates: WorkoutTemplate[];
   bodyweightLog: BodyweightEntry[];
+  program: Program | null;
 }

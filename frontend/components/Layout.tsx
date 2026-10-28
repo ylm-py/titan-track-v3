@@ -1,12 +1,13 @@
 import React from 'react';
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
-import { Home, Dumbbell, Activity, User, Play, ClipboardList, History as HistoryIcon } from 'lucide-react';
+import { Home, Dumbbell, Activity, User, Play, ClipboardList, History as HistoryIcon, CalendarDays } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import ThemeToggle from './ThemeToggle';
 import TutorialOverlay from './TutorialOverlay';
 
 const navItems = [
   { path: '/', icon: Home, label: 'Home' },
+  { path: '/plan', icon: CalendarDays, label: 'Plan' },
   { path: '/routines', icon: ClipboardList, label: 'Routines' },
   { path: '/exercises', icon: Dumbbell, label: 'Exercises' },
   { path: '/history', icon: HistoryIcon, label: 'History' },

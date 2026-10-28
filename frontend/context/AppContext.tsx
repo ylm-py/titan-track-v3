@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import type { User } from 'firebase/auth';
-import type { AppState, UserProfile, WorkoutSession, WorkoutSet, WorkoutTemplate, TemplateExercise, BodyweightEntry, Exercise } from '../types';
+import type { AppState, UserProfile, WorkoutSession, WorkoutSet, WorkoutTemplate, TemplateExercise, BodyweightEntry, Exercise, Program } from '../types';
 import { loadState, saveStateLocal, syncStateRemote } from '../services/storage';
 import { addCatalogExerciseToSession, buildSessionFromTemplate, templateFromSession } from '../utils/exercises';
+import { createEmptyProgram } from '../utils/starterPrograms';
 import {
   auth,
   refreshEmailVerification as firebaseRefreshEmailVerification,
@@ -17,7 +18,7 @@ import {
   signUp as firebaseSignUp,
 } from '../services/firebase';
 
-const emptyState: AppState = { profile: null, history: [], activeWorkout: null, templates: [], bodyweightLog: [] };
+const emptyState: AppState = { profile: null, history: [], activeWorkout: null, templates: [], bodyweightLog: [], program: null };
 
 // Cloud sync only runs for a real, verified account; guests stay local-only.
 const canSyncUser = (user: { emailVerified: boolean; isAnonymous: boolean } | null): boolean =>
@@ -61,6 +62,9 @@ interface AppContextType extends AppState {
   createTemplate: (name: string, exercises: TemplateExercise[]) => void;
   renameTemplate: (templateId: string, name: string) => void;
   deleteTemplate: (templateId: string) => void;
+  applyProgram: (program: Program, templates: WorkoutTemplate[]) => void;
+  assignProgramDay: (weekday: number, templateId: string | null) => void;
+  clearProgram: () => void;
   resumeWorkout: (session: WorkoutSession) => void;
   editPastWorkout: (session: WorkoutSession) => void;
   addExerciseToWorkout: (exercise: Exercise) => void;
@@ -253,7 +257,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, []);
 
   const deleteTemplate = useCallback((templateId: string) => {
-    setState(prev => ({ ...prev, templates: prev.templates.filter(template => template.id !== templateId) }));
+    setState(prev => ({
+      ...prev,
+      templates: prev.templates.filter(template => template.id !== templateId),
+      program: prev.program
+        ? {
+            ...prev.program,
+            days: prev.program.days.map(day =>
+              day.templateId === templateId ? { ...day, templateId: null, label: 'Rest' } : day,
+            ),
+          }
+        : prev.program,
+    }));
   }, []);
 
   const createTemplate = useCallback((name: string, exercises: TemplateExercise[]) => {
@@ -277,6 +292,32 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         template.id === templateId ? { ...template, name: trimmed } : template,
       ),
     }));
+  }, []);
+
+  const applyProgram = useCallback((program: Program, templates: WorkoutTemplate[]) => {
+    setState(prev => ({ ...prev, templates: [...templates, ...prev.templates], program }));
+  }, []);
+
+  const assignProgramDay = useCallback((weekday: number, templateId: string | null) => {
+    setState(prev => {
+      const program = prev.program ?? createEmptyProgram();
+      const label = templateId
+        ? prev.templates.find(template => template.id === templateId)?.name ?? 'Workout'
+        : 'Rest';
+      return {
+        ...prev,
+        program: {
+          ...program,
+          days: program.days.map(day =>
+            day.weekday === weekday ? { ...day, templateId, label } : day,
+          ),
+        },
+      };
+    });
+  }, []);
+
+  const clearProgram = useCallback(() => {
+    setState(prev => ({ ...prev, program: null }));
   }, []);
 
   const resumeWorkout = useCallback((session: WorkoutSession) => {
@@ -448,6 +489,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     createTemplate,
     renameTemplate,
     deleteTemplate,
+    applyProgram,
+    assignProgramDay,
+    clearProgram,
     resumeWorkout,
     editPastWorkout,
     addExerciseToWorkout,
@@ -479,6 +523,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     createTemplate,
     renameTemplate,
     deleteTemplate,
+    applyProgram,
+    assignProgramDay,
+    clearProgram,
     resumeWorkout,
     editPastWorkout,
     addExerciseToWorkout,

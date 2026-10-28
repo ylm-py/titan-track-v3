@@ -8,6 +8,7 @@ const defaultState: AppState = {
   activeWorkout: null,
   templates: [],
   bodyweightLog: [],
+  program: null,
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -68,14 +69,29 @@ const isBodyweightEntry = (value: unknown): boolean =>
   && typeof value.date === 'string'
   && typeof value.weight === 'number';
 
-const isAppState = (value: unknown): value is Omit<AppState, 'templates' | 'bodyweightLog'> & { templates?: unknown; bodyweightLog?: unknown } =>
+const isProgramDay = (value: unknown): boolean =>
+  isRecord(value)
+  && typeof value.weekday === 'number'
+  && typeof value.label === 'string'
+  && (value.templateId === null || typeof value.templateId === 'string');
+
+const isProgram = (value: unknown): boolean =>
+  isRecord(value)
+  && typeof value.id === 'string'
+  && typeof value.name === 'string'
+  && typeof value.createdAt === 'string'
+  && Array.isArray(value.days)
+  && value.days.every(isProgramDay);
+
+const isAppState = (value: unknown): value is Omit<AppState, 'templates' | 'bodyweightLog' | 'program'> & { templates?: unknown; bodyweightLog?: unknown; program?: unknown } =>
   isRecord(value)
   && (value.profile === null || isUserProfile(value.profile))
   && Array.isArray(value.history)
   && value.history.every(isWorkoutSession)
   && (value.activeWorkout === null || isWorkoutSession(value.activeWorkout))
   && (value.templates === undefined || (Array.isArray(value.templates) && value.templates.every(isWorkoutTemplate)))
-  && (value.bodyweightLog === undefined || (Array.isArray(value.bodyweightLog) && value.bodyweightLog.every(isBodyweightEntry)));
+  && (value.bodyweightLog === undefined || (Array.isArray(value.bodyweightLog) && value.bodyweightLog.every(isBodyweightEntry)))
+  && (value.program === undefined || value.program === null || isProgram(value.program));
 
 const parseAppState = (value: unknown): AppState => {
   if (!isAppState(value)) {
@@ -88,6 +104,7 @@ const parseAppState = (value: unknown): AppState => {
     activeWorkout: value.activeWorkout,
     templates: Array.isArray(value.templates) ? (value.templates as AppState['templates']) : [],
     bodyweightLog: Array.isArray(value.bodyweightLog) ? (value.bodyweightLog as AppState['bodyweightLog']) : [],
+    program: isProgram(value.program) ? (value.program as AppState['program']) : null,
   };
 };
 
