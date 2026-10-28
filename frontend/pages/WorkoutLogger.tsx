@@ -1,11 +1,42 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Check, X, Trash2, ChevronLeft, Save, Trophy, ClipboardList } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useExerciseCatalog } from '../context/ExerciseCatalogContext';
 import { getLoggedExerciseDetails, getExerciseStats, estimateOneRepMax } from '../utils/exercises';
+import { showReminderNow } from '../services/notifications';
 import ExerciseBrowser from '../components/ExerciseBrowser';
-import type { Exercise } from '../types';
+import RestTimer from '../components/RestTimer';
+import type { Exercise, WorkoutSet } from '../types';
+
+const REST_SECONDS_KEY = 'titantrack-rest-seconds';
+const DEFAULT_REST_SECONDS = 90;
+
+const readDefaultRest = (): number => {
+  const stored = Number(localStorage.getItem(REST_SECONDS_KEY));
+  return Number.isFinite(stored) && stored >= 15 ? stored : DEFAULT_REST_SECONDS;
+};
+
+const playRestChime = () => {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.45);
+    osc.onended = () => void ctx.close();
+  } catch {
+    /* audio unavailable — ignore */
+  }
+};
 
 const WorkoutLogger: React.FC = () => {
   const { 
@@ -26,6 +57,55 @@ const WorkoutLogger: React.FC = () => {
   const [isAddingExercise, setIsAddingExercise] = useState(false);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [restTotal, setRestTotal] = useState(readDefaultRest);
+  const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
+  const [restRemaining, setRestRemaining] = useState(0);
+  const restNotifiedRef = useRef(false);
+
+  // Rest countdown: tick while a rest is active, fire a chime/vibration/notification at zero.
+  useEffect(() => {
+    if (restEndsAt === null) return;
+
+    const tick = () => {
+      const remaining = Math.max(0, Math.round((restEndsAt - Date.now()) / 1000));
+      setRestRemaining(remaining);
+      if (remaining <= 0 && !restNotifiedRef.current) {
+        restNotifiedRef.current = true;
+        setRestEndsAt(null);
+        playRestChime();
+        if (typeof navigator.vibrate === 'function') navigator.vibrate([180, 80, 180]);
+        if (document.hidden) void showReminderNow('Rest complete', 'Time for your next set.');
+      }
+    };
+
+    tick();
+    const interval = setInterval(tick, 250);
+    return () => clearInterval(interval);
+  }, [restEndsAt]);
+
+  const startRest = () => {
+    restNotifiedRef.current = false;
+    setRestEndsAt(Date.now() + restTotal * 1000);
+    setRestRemaining(restTotal);
+  };
+
+  const adjustRest = (deltaSeconds: number) => {
+    setRestEndsAt(prev => (prev ?? Date.now()) + deltaSeconds * 1000);
+    setRestTotal(prev => {
+      const next = Math.max(15, prev + deltaSeconds);
+      try {
+        localStorage.setItem(REST_SECONDS_KEY, String(next));
+      } catch {
+        /* storage blocked — ignore */
+      }
+      return next;
+    });
+  };
+
+  const skipRest = () => {
+    restNotifiedRef.current = true;
+    setRestEndsAt(null);
+  };
 
   // Timer logic
   useEffect(() => {
@@ -87,6 +167,14 @@ const WorkoutLogger: React.FC = () => {
     const name = window.prompt('Name this routine', activeWorkout.name);
     if (name === null) return;
     saveActiveAsTemplate(name);
+  };
+
+  const handleToggleSet = (exerciseId: string, set: WorkoutSet) => {
+    const nowCompleted = !set.completed;
+    updateSet(exerciseId, set.id, { completed: nowCompleted });
+    if (nowCompleted && !activeWorkout?.isEditingPast) {
+      startRest();
+    }
   };
 
   // --- Add Exercise Modal/View ---
@@ -259,7 +347,7 @@ const WorkoutLogger: React.FC = () => {
                             </span>
                           )}
                           <button
-                            onClick={() => updateSet(loggedEx.id, set.id, { completed: !set.completed })}
+                            onClick={() => handleToggleSet(loggedEx.id, set)}
                             className={`w-10 h-10 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
                               set.completed 
                                 ? 'bg-ok text-white shadow-plate' 
@@ -312,6 +400,10 @@ const WorkoutLogger: React.FC = () => {
           {activeWorkout.isEditingPast ? 'Discard Changes' : 'Cancel Workout'}
         </button>
       </div>
+
+      {restEndsAt !== null && restRemaining > 0 && (
+        <RestTimer remaining={restRemaining} total={restTotal} onAdjust={adjustRest} onSkip={skipRest} />
+      )}
     </div>
   );
 };

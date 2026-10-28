@@ -1,11 +1,13 @@
 import React from 'react';
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
-import { Home, Dumbbell, Activity, User, Play, History as HistoryIcon } from 'lucide-react';
+import { Home, Dumbbell, Activity, User, Play, ClipboardList, History as HistoryIcon } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import ThemeToggle from './ThemeToggle';
+import TutorialOverlay from './TutorialOverlay';
 
 const navItems = [
   { path: '/', icon: Home, label: 'Home' },
+  { path: '/routines', icon: ClipboardList, label: 'Routines' },
   { path: '/exercises', icon: Dumbbell, label: 'Exercises' },
   { path: '/history', icon: HistoryIcon, label: 'History' },
   { path: '/analytics', icon: Activity, label: 'Progress' },
@@ -32,6 +34,7 @@ const Layout: React.FC = () => {
 
   return (
     <div className="flex flex-col h-screen text-ink overflow-hidden">
+      <TutorialOverlay />
       {/* Top bar (mobile) */}
       <header className="md:hidden flex items-center justify-between px-4 h-14 border-b border-line bg-surface/80 backdrop-blur-sm sticky top-0 z-30">
         <Wordmark />

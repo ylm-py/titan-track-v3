@@ -1,15 +1,28 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trash2, Edit2, Calendar, Clock, Dumbbell } from 'lucide-react';
+import { Trash2, Edit2, Calendar, Clock, Dumbbell, Share2 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useExerciseCatalog } from '../context/ExerciseCatalogContext';
 import { getLoggedExerciseDetails } from '../utils/exercises';
+import { shareWorkout } from '../services/share';
 import { WorkoutSession } from '../types';
 
 const HistoryPage: React.FC = () => {
   const { history, deleteWorkoutFromHistory, editPastWorkout, activeWorkout } = useAppContext();
   const { exercises } = useExerciseCatalog();
   const navigate = useNavigate();
+  const [toast, setToast] = React.useState<string | null>(null);
+
+  const showToast = (message: string) => {
+    setToast(message);
+    window.setTimeout(() => setToast(null), 2600);
+  };
+
+  const handleShare = async (session: WorkoutSession) => {
+    const result = await shareWorkout(session, exercises);
+    if (result === 'copied') showToast('Summary copied to clipboard');
+    else if (result === 'unsupported') showToast('Sharing is not supported on this device');
+  };
 
   const handleEdit = (session: WorkoutSession) => {
     if (activeWorkout) {
@@ -29,6 +42,11 @@ const HistoryPage: React.FC = () => {
 
   return (
     <div className="h-full flex flex-col space-y-6 stagger">
+      {toast && (
+        <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-ink text-canvas text-sm font-medium px-4 py-2.5 rounded-xl shadow-plate animate-pop-in">
+          {toast}
+        </div>
+      )}
       <header>
         <h1 className="font-display text-3xl font-extrabold text-ink mb-2 uppercase tracking-tight">Workout History</h1>
         <p className="text-muted text-sm">Review, edit, or delete your past sessions.</p>
@@ -58,6 +76,13 @@ const HistoryPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex gap-2">
+                  <button
+                    onClick={() => handleShare(session)}
+                    className="p-2 bg-canvas text-ink rounded-lg hover:bg-surface-2 transition-colors border border-line cursor-pointer"
+                    title="Share Workout"
+                  >
+                    <Share2 size={16} />
+                  </button>
                   <button 
                     onClick={() => handleEdit(session)} 
                     className="p-2 bg-canvas text-brand rounded-lg hover:bg-surface-2 transition-colors border border-line cursor-pointer"

@@ -10,7 +10,7 @@ import { getLoggedExerciseDetails } from '../utils/exercises';
 const CHART_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4'];
 
 const Analytics: React.FC = () => {
-  const { history, profile } = useAppContext();
+  const { history, bodyweightLog } = useAppContext();
   const { exercises } = useExerciseCatalog();
 
   // Calculate Volume per Session
@@ -53,16 +53,13 @@ const Analytics: React.FC = () => {
         .map((item, index) => ({ ...item, fill: CHART_COLORS[index % CHART_COLORS.length] }));
         }, [history, exercises]);
 
-  // Mock Body Weight Trend (since we only have current weight in profile, we'll simulate a trend for visual purposes if history exists)
+  // Real body weight trend from logged entries (Profile → Body Weight).
   const weightTrendData = useMemo(() => {
-    if (!profile) return [];
-    const baseWeight = profile.weight;
-    // Generate slight variations based on history length to simulate progress
-    return [...history].reverse().map((session, i) => ({
-      date: new Date(session.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-      weight: baseWeight + (Math.sin(i) * 1.5) // Fake fluctuation
-    })).slice(-10);
-  }, [history, profile]);
+    return bodyweightLog.map(entry => ({
+      date: new Date(entry.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+      weight: entry.weight,
+    }));
+  }, [bodyweightLog]);
 
 
   if (history.length === 0) {
@@ -157,7 +154,7 @@ const Analytics: React.FC = () => {
         </div>
       </section>
 
-      {/* Body Weight Trend (Simulated) */}
+      {/* Body Weight Trend */}
       {weightTrendData.length > 1 && (
         <section className="bg-surface border border-line p-4 md:p-6 rounded-2xl shadow-plate">
           <h3 className="font-display text-lg font-bold text-ink mb-6 uppercase tracking-wide">Body Weight Trend</h3>

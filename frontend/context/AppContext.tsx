@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import type { User } from 'firebase/auth';
-import type { AppState, UserProfile, WorkoutSession, WorkoutSet, WorkoutTemplate, Exercise } from '../types';
-import { loadState, saveState } from '../services/storage';
+import type { AppState, UserProfile, WorkoutSession, WorkoutSet, WorkoutTemplate, TemplateExercise, BodyweightEntry, Exercise } from '../types';
+import { loadState, saveStateLocal, syncStateRemote } from '../services/storage';
 import { addCatalogExerciseToSession, buildSessionFromTemplate, templateFromSession } from '../utils/exercises';
 import {
   auth,
@@ -16,7 +16,7 @@ import {
   signUp as firebaseSignUp,
 } from '../services/firebase';
 
-const emptyState: AppState = { profile: null, history: [], activeWorkout: null, templates: [] };
+const emptyState: AppState = { profile: null, history: [], activeWorkout: null, templates: [], bodyweightLog: [] };
 
 // Cloud sync only runs for a real, verified account; guests stay local-only.
 const canSyncUser = (user: { emailVerified: boolean; isAnonymous: boolean } | null): boolean =>
@@ -51,9 +51,13 @@ interface AppContextType extends AppState {
   sendVerificationEmail: () => Promise<void>;
   refreshEmailVerification: () => Promise<boolean>;
   updateProfile: (profile: UserProfile) => void;
+  logBodyweight: (weight: number) => void;
+  deleteBodyweightEntry: (entryId: string) => void;
   startWorkout: (name?: string) => void;
   startWorkoutFromTemplate: (template: WorkoutTemplate) => void;
   saveActiveAsTemplate: (name: string) => void;
+  createTemplate: (name: string, exercises: TemplateExercise[]) => void;
+  renameTemplate: (templateId: string, name: string) => void;
   deleteTemplate: (templateId: string) => void;
   resumeWorkout: (session: WorkoutSession) => void;
   editPastWorkout: (session: WorkoutSession) => void;
@@ -115,9 +119,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, []);
 
   useEffect(() => {
-    if (isInitialized && user && canAccessApp(user)) {
-      void saveState(user.uid, state, canSyncUser(user));
-    }
+    if (!(isInitialized && user && canAccessApp(user))) return;
+
+    // Local persistence is instant; the cloud sync is debounced so rapid edits
+    // (typing weights, ticking sets) don't fan out into many Firestore writes.
+    saveStateLocal(user.uid, state);
+    if (!canSyncUser(user)) return;
+
+    const handle = window.setTimeout(() => {
+      void syncStateRemote(user.uid, state);
+    }, 1500);
+    return () => window.clearTimeout(handle);
   }, [state, isInitialized, user]);
 
   const signIn = useCallback(async (email: string, password: string) => {
@@ -184,6 +196,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setState(prev => ({ ...prev, profile }));
   }, []);
 
+  const logBodyweight = useCallback((weight: number) => {
+    if (!Number.isFinite(weight) || weight <= 0) return;
+    setState(prev => {
+      const entry: BodyweightEntry = { id: `bw_${Date.now()}`, date: new Date().toISOString(), weight };
+      const bodyweightLog = [...prev.bodyweightLog, entry].sort(
+        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+      );
+      const profile = prev.profile ? { ...prev.profile, weight } : prev.profile;
+      return { ...prev, bodyweightLog, profile };
+    });
+  }, []);
+
+  const deleteBodyweightEntry = useCallback((entryId: string) => {
+    setState(prev => ({ ...prev, bodyweightLog: prev.bodyweightLog.filter(entry => entry.id !== entryId) }));
+  }, []);
+
   const startWorkout = useCallback((name: string = 'Custom Workout') => {
     const newWorkout: WorkoutSession = {
       id: `ws_${Date.now()}`,
@@ -209,6 +237,29 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const deleteTemplate = useCallback((templateId: string) => {
     setState(prev => ({ ...prev, templates: prev.templates.filter(template => template.id !== templateId) }));
+  }, []);
+
+  const createTemplate = useCallback((name: string, exercises: TemplateExercise[]) => {
+    const trimmed = name.trim();
+    if (!trimmed || exercises.length === 0) return;
+    const template: WorkoutTemplate = {
+      id: `tpl_${Date.now()}`,
+      name: trimmed,
+      exercises,
+      createdAt: new Date().toISOString(),
+    };
+    setState(prev => ({ ...prev, templates: [template, ...prev.templates] }));
+  }, []);
+
+  const renameTemplate = useCallback((templateId: string, name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setState(prev => ({
+      ...prev,
+      templates: prev.templates.map(template =>
+        template.id === templateId ? { ...template, name: trimmed } : template,
+      ),
+    }));
   }, []);
 
   const resumeWorkout = useCallback((session: WorkoutSession) => {
@@ -371,9 +422,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     sendVerificationEmail,
     refreshEmailVerification,
     updateProfile,
+    logBodyweight,
+    deleteBodyweightEntry,
     startWorkout,
     startWorkoutFromTemplate,
     saveActiveAsTemplate,
+    createTemplate,
+    renameTemplate,
     deleteTemplate,
     resumeWorkout,
     editPastWorkout,
@@ -397,9 +452,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     sendVerificationEmail,
     refreshEmailVerification,
     updateProfile,
+    logBodyweight,
+    deleteBodyweightEntry,
     startWorkout,
     startWorkoutFromTemplate,
     saveActiveAsTemplate,
+    createTemplate,
+    renameTemplate,
     deleteTemplate,
     resumeWorkout,
     editPastWorkout,

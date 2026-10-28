@@ -7,6 +7,7 @@ const defaultState: AppState = {
   history: [],
   activeWorkout: null,
   templates: [],
+  bodyweightLog: [],
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -61,13 +62,20 @@ const isWorkoutTemplate = (value: unknown): boolean =>
   && Array.isArray(value.exercises)
   && value.exercises.every(isTemplateExercise);
 
-const isAppState = (value: unknown): value is Omit<AppState, 'templates'> & { templates?: unknown } =>
+const isBodyweightEntry = (value: unknown): boolean =>
+  isRecord(value)
+  && typeof value.id === 'string'
+  && typeof value.date === 'string'
+  && typeof value.weight === 'number';
+
+const isAppState = (value: unknown): value is Omit<AppState, 'templates' | 'bodyweightLog'> & { templates?: unknown; bodyweightLog?: unknown } =>
   isRecord(value)
   && (value.profile === null || isUserProfile(value.profile))
   && Array.isArray(value.history)
   && value.history.every(isWorkoutSession)
   && (value.activeWorkout === null || isWorkoutSession(value.activeWorkout))
-  && (value.templates === undefined || (Array.isArray(value.templates) && value.templates.every(isWorkoutTemplate)));
+  && (value.templates === undefined || (Array.isArray(value.templates) && value.templates.every(isWorkoutTemplate)))
+  && (value.bodyweightLog === undefined || (Array.isArray(value.bodyweightLog) && value.bodyweightLog.every(isBodyweightEntry)));
 
 const parseAppState = (value: unknown): AppState => {
   if (!isAppState(value)) {
@@ -79,6 +87,7 @@ const parseAppState = (value: unknown): AppState => {
     history: value.history,
     activeWorkout: value.activeWorkout,
     templates: Array.isArray(value.templates) ? (value.templates as AppState['templates']) : [],
+    bodyweightLog: Array.isArray(value.bodyweightLog) ? (value.bodyweightLog as AppState['bodyweightLog']) : [],
   };
 };
 
@@ -113,21 +122,28 @@ export const loadState = async (userId: string, sync: boolean): Promise<AppState
 };
 
 export const saveState = async (userId: string, state: AppState, sync: boolean): Promise<void> => {
-  const storageKey = `titantrack_data_${userId}`;
+  saveStateLocal(userId, state);
+  if (sync) {
+    await syncStateRemote(userId, state);
+  }
+};
 
+// Writes to localStorage synchronously — fast, runs on every change.
+export const saveStateLocal = (userId: string, state: AppState): void => {
   try {
-    const serializedState = JSON.stringify(state);
-    localStorage.setItem(storageKey, serializedState);
+    localStorage.setItem(`titantrack_data_${userId}`, JSON.stringify(state));
   } catch (err) {
     console.error('Could not save state locally', err);
   }
+};
 
-  if (sync && db) {
-    try {
-      const docRef = doc(db, 'users', userId);
-      await setDoc(docRef, state);
-    } catch (err) {
-      console.error('Could not save state to Firestore', err);
-    }
+// Pushes the full snapshot to Firestore — call this debounced to avoid write amplification.
+export const syncStateRemote = async (userId: string, state: AppState): Promise<void> => {
+  if (!db) return;
+  try {
+    const docRef = doc(db, 'users', userId);
+    await setDoc(docRef, state);
+  } catch (err) {
+    console.error('Could not save state to Firestore', err);
   }
 };

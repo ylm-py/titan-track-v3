@@ -60,9 +60,16 @@ export interface WorkoutTemplate {
   createdAt: string; // ISO string
 }
 
+export interface BodyweightEntry {
+  id: string;
+  date: string; // ISO string
+  weight: number; // kg
+}
+
 export interface AppState {
   profile: UserProfile | null;
   history: WorkoutSession[];
   activeWorkout: WorkoutSession | null;
   templates: WorkoutTemplate[];
+  bodyweightLog: BodyweightEntry[];
 }

@@ -7,6 +7,15 @@
   <meta name="theme-color" content="#121520" media="(prefers-color-scheme: dark)">
   <title>TitanTrack — Strength Journal</title>
 
+  <!-- PWA: installable on iOS/Android home screens -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TitanTrack">
+
   <!-- Apply saved theme before paint to avoid a flash of the wrong palette -->
   <script>
     (function () {
@@ -69,9 +78,25 @@
               '0%':   { opacity: '0', transform: 'translateY(14px)' },
               '100%': { opacity: '1', transform: 'translateY(0)' },
             },
+            'pop-in': {
+              '0%':   { opacity: '0', transform: 'scale(0.94)' },
+              '60%':  { opacity: '1', transform: 'scale(1.02)' },
+              '100%': { opacity: '1', transform: 'scale(1)' },
+            },
+            'fade-in': {
+              '0%':   { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+            'float': {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%':      { transform: 'translateY(-8px)' },
+            },
           },
           animation: {
             'rise-in': 'rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both',
+            'pop-in': 'pop-in 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both',
+            'fade-in': 'fade-in 0.25s ease-out both',
+            'float': 'float 5s ease-in-out infinite',
           },
         }
       }
@@ -162,6 +187,14 @@
     .stagger > *:nth-child(6) { animation-delay: 0.30s; }
     .stagger > *:nth-child(7) { animation-delay: 0.36s; }
 
+    /* Micro-interactions — GPU-friendly (transform/opacity only) for 60fps */
+    .press { transition: transform 0.12s ease, background-color 0.2s ease, color 0.2s ease; will-change: transform; }
+    .press:active { transform: scale(0.96); }
+    .lift { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease; will-change: transform; }
+    @media (hover: hover) {
+      .lift:hover { transform: translateY(-3px); box-shadow: 0 1px 0 0 rgb(var(--ink) / 0.04), 0 20px 40px -18px rgb(var(--ink) / 0.35); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.001ms !important;
@@ -175,5 +208,12 @@
 <body>
   <div id="root"></div>
   <script type="module" src="./index.tsx"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () { /* SW registration failed — app still works */ });
+      });
+    }
+  </script>
 </body>
 </html>

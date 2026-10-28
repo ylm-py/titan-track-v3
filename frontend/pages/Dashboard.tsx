@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Play, Plus, History, ChevronRight, Flame, Dumbbell, ClipboardList, Trash2, CloudUpload } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import AnimatedNumber from '../components/AnimatedNumber';
 import type { WorkoutTemplate } from '../types';
 
 const Dashboard: React.FC = () => {
@@ -84,7 +85,7 @@ const Dashboard: React.FC = () => {
           <div key={label} className="bg-surface p-4 md:p-5 flex flex-col gap-1">
             <Icon size={16} className="text-brand" />
             <span className="font-mono text-3xl md:text-4xl font-semibold text-ink tabular-nums leading-none mt-1">
-              {value}
+              <AnimatedNumber value={value} />
             </span>
             <span className="text-[11px] uppercase tracking-wide text-faint font-semibold">{label}</span>
           </div>

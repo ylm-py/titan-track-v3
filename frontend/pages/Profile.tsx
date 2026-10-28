@@ -1,7 +1,18 @@
 import React, { useState } from 'react';
-import { User, Settings, Bell, Save, Cloud, CloudOff, CheckCircle2, LogOut } from 'lucide-react';
+import { User, Settings, Bell, Save, Cloud, CloudOff, CheckCircle2, LogOut, Scale, Plus, Trash2, Send } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { isFirebaseConfigured } from '../services/firebase';
+import {
+  loadReminderSettings,
+  saveReminderSettings,
+  notificationsSupported,
+  getNotificationPermission,
+  requestNotificationPermission,
+  scheduleDailyReminder,
+  cancelReminders,
+  showReminderNow,
+  type ReminderSettings,
+} from '../services/notifications';
 
 interface StatBoxProps {
   label: string;
@@ -13,13 +24,15 @@ interface StatBoxProps {
 }
 
 const Profile: React.FC = () => {
-  const { profile, updateProfile, signOut } = useAppContext();
+  const { profile, updateProfile, signOut, bodyweightLog, logBodyweight, deleteBodyweightEntry } = useAppContext();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState(profile || {
     name: '', age: 0, height: 0, weight: 0, goalWeight: 0, preferredWorkoutTime: '17:00'
   });
-  const [notificationEnabled, setNotificationEnabled] = useState(false);
   const [accountError, setAccountError] = useState('');
+  const [weightInput, setWeightInput] = useState('');
+  const [reminder, setReminder] = useState<ReminderSettings>(() => loadReminderSettings());
+  const [reminderStatus, setReminderStatus] = useState('');
 
   if (!profile) return null;
 
@@ -41,11 +54,65 @@ const Profile: React.FC = () => {
   const handleSave = () => {
     updateProfile(formData);
     setIsEditing(false);
-    
-    if (notificationEnabled) {
-      alert(`Reminder set for ${formData.preferredWorkoutTime} daily! (Simulated)`);
+  };
+
+  const handleLogWeight = () => {
+    const value = Number(weightInput);
+    if (!Number.isFinite(value) || value <= 0) return;
+    logBodyweight(value);
+    setWeightInput('');
+  };
+
+  const handleToggleReminder = async () => {
+    if (reminder.enabled) {
+      const next = { ...reminder, enabled: false };
+      setReminder(next);
+      saveReminderSettings(next);
+      await cancelReminders();
+      setReminderStatus('');
+      return;
+    }
+    const permission = await requestNotificationPermission();
+    if (permission !== 'granted') {
+      setReminderStatus('Notifications are blocked. Enable them in your browser or device settings to get reminders.');
+      return;
+    }
+    const next = { ...reminder, enabled: true };
+    setReminder(next);
+    saveReminderSettings(next);
+    const scheduled = await scheduleDailyReminder(next.time);
+    setReminderStatus(scheduled
+      ? `Daily reminder scheduled for ${next.time}.`
+      : `Reminder saved for ${next.time}. Install the app (Add to Home Screen) for reliable background delivery.`);
+  };
+
+  const handleReminderTimeChange = async (time: string) => {
+    const next = { ...reminder, time };
+    setReminder(next);
+    saveReminderSettings(next);
+    if (next.enabled) {
+      const scheduled = await scheduleDailyReminder(time);
+      setReminderStatus(scheduled
+        ? `Daily reminder scheduled for ${time}.`
+        : `Reminder saved for ${time}.`);
     }
   };
+
+  const handleTestNotification = async () => {
+    const permission = getNotificationPermission() === 'granted'
+      ? 'granted'
+      : await requestNotificationPermission();
+    if (permission !== 'granted') {
+      setReminderStatus('Allow notifications first to send a test.');
+      return;
+    }
+    const shown = await showReminderNow('TitanTrack', 'This is how your daily reminder will look.');
+    if (!shown) {
+      setReminderStatus('Could not show a notification on this device.');
+    }
+  };
+
+  const recentWeights = [...bodyweightLog].reverse().slice(0, 5);
 
   const handleSignOut = async () => {
     setAccountError('');
@@ -122,6 +189,58 @@ const Profile: React.FC = () => {
         </div>
       </div>
 
+      {/* Body Weight */}
+      <div className="bg-surface border border-line rounded-2xl p-5 shadow-plate">
+        <h3 className="font-display text-lg font-bold text-ink mb-4 flex items-center gap-2 uppercase tracking-wide">
+          <Scale size={20} className="text-brand" /> Body Weight
+        </h3>
+        <div className="flex items-end gap-3">
+          <div className="flex-1">
+            <label htmlFor="bw-input" className="text-xs text-muted">Log today&apos;s weight (kg)</label>
+            <input
+              id="bw-input"
+              type="number"
+              inputMode="decimal"
+              value={weightInput}
+              onChange={(e) => setWeightInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleLogWeight(); }}
+              placeholder={String(profile.weight || '')}
+              className="w-full mt-1 bg-canvas border border-line rounded-lg px-3 py-2 text-ink font-mono focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+            />
+          </div>
+          <button
+            onClick={handleLogWeight}
+            className="bg-brand text-on-brand px-4 py-2 rounded-lg font-semibold flex items-center gap-1 cursor-pointer hover:bg-brand-strong transition-colors"
+          >
+            <Plus size={16} /> Log
+          </button>
+        </div>
+
+        {recentWeights.length > 0 ? (
+          <ul className="mt-4 divide-y divide-line">
+            {recentWeights.map(entry => (
+              <li key={entry.id} className="flex items-center justify-between py-2">
+                <span className="text-sm text-muted">
+                  {new Date(entry.date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                </span>
+                <div className="flex items-center gap-3">
+                  <span className="font-mono font-bold text-ink">{entry.weight} kg</span>
+                  <button
+                    onClick={() => deleteBodyweightEntry(entry.id)}
+                    aria-label="Delete weight entry"
+                    className="text-faint hover:text-danger cursor-pointer transition-colors"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-xs text-muted">No entries yet. Log your weight regularly to see your trend in Analytics.</p>
+        )}
+      </div>
+
       {/* Goals & Settings */}
       <div className="space-y-4">
         <div className="bg-surface border border-line rounded-2xl p-5 shadow-plate">
@@ -196,42 +315,55 @@ const Profile: React.FC = () => {
 
         <div className="bg-surface border border-line rounded-2xl p-5 shadow-plate">
           <h3 className="font-display text-lg font-bold text-ink mb-4 flex items-center gap-2 uppercase tracking-wide">
-            <Bell size={20} className="text-brand" /> Notifications
+            <Bell size={20} className="text-brand" /> Reminders
           </h3>
-          
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-ink font-medium">Daily Reminder</p>
-              <p className="text-xs text-muted">Get a push notification to workout</p>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer">
-              <span className="sr-only">Enable daily workout reminder</span>
-              <input 
-                type="checkbox" 
-                className="sr-only peer" 
-                checked={notificationEnabled}
-                onChange={() => setNotificationEnabled(previous => !previous)}
-                disabled={!isEditing}
-              />
-              <div className="w-11 h-6 bg-canvas peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-muted after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand peer-checked:after:bg-on-brand border border-line"></div>
-            </label>
-          </div>
 
-          {notificationEnabled && (
-            <div className="flex justify-between items-center pt-4 border-t border-line">
-              <span className="text-muted">Preferred Time</span>
-              {isEditing ? (
-                <input
-                  type="time"
-                  name="preferredWorkoutTime"
-                  value={formData.preferredWorkoutTime || '17:00'}
-                  onChange={handleChange}
-                  className="bg-canvas border border-line rounded px-2 py-1 text-ink"
-                />
-              ) : (
-                <span className="font-medium text-ink">{profile.preferredWorkoutTime || '17:00'}</span>
+          {!notificationsSupported() ? (
+            <p className="text-sm text-muted">
+              This browser doesn&apos;t support notifications. Install the app to your home screen to enable daily reminders.
+            </p>
+          ) : (
+            <>
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="text-ink font-medium">Daily Reminder</p>
+                  <p className="text-xs text-muted">A notification nudging you to train</p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <span className="sr-only">Enable daily workout reminder</span>
+                  <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    checked={reminder.enabled}
+                    onChange={() => { void handleToggleReminder(); }}
+                  />
+                  <div className="w-11 h-6 bg-canvas peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-muted after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand peer-checked:after:bg-on-brand border border-line"></div>
+                </label>
+              </div>
+
+              {reminder.enabled && (
+                <div className="flex justify-between items-center py-3 border-t border-line">
+                  <span className="text-muted">Reminder time</span>
+                  <input
+                    type="time"
+                    value={reminder.time}
+                    onChange={(e) => { void handleReminderTimeChange(e.target.value); }}
+                    className="bg-canvas border border-line rounded px-2 py-1 text-ink"
+                  />
+                </div>
               )}
-            </div>
+
+              <button
+                onClick={() => { void handleTestNotification(); }}
+                className="mt-2 w-full border border-line text-muted hover:text-ink hover:border-brand/40 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <Send size={14} /> Send a test notification
+              </button>
+
+              {reminderStatus && (
+                <p className="mt-3 text-xs text-muted leading-relaxed">{reminderStatus}</p>
+              )}
+            </>
           )}
         </div>
       </div>

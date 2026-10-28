@@ -1,0 +1,19 @@
+{
+  "name": "TitanTrack — Strength Journal",
+  "short_name": "TitanTrack",
+  "description": "Track your lifts, routines, personal records and body weight.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121520",
+  "theme_color": "#e24a1c",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
