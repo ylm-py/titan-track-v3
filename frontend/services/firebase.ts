@@ -3,6 +3,7 @@ import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-ch
 import {
   EmailAuthProvider,
   GoogleAuthProvider,
+  OAuthProvider,
   createUserWithEmailAndPassword,
   getAuth,
   linkWithCredential,
@@ -75,6 +76,23 @@ export const signInWithGoogle = async () => {
   }
 
   const credential = await signInWithPopup(currentAuth, googleProvider);
+  return credential.user;
+};
+
+const appleProvider = new OAuthProvider('apple.com');
+appleProvider.addScope('email');
+appleProvider.addScope('name');
+
+export const signInWithApple = async () => {
+  const currentAuth = requireAuth();
+  const currentUser = currentAuth.currentUser;
+
+  if (currentUser?.isAnonymous) {
+    const credential = await linkWithPopup(currentUser, appleProvider);
+    return credential.user;
+  }
+
+  const credential = await signInWithPopup(currentAuth, appleProvider);
   return credential.user;
 };
 

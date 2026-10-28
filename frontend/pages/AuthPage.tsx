@@ -3,9 +3,17 @@ import { FirebaseError } from 'firebase/app';
 import { Dumbbell } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { isFirebaseConfigured } from '../services/firebase';
+import { GoogleIcon, AppleIcon } from '../components/ProviderIcons';
 import ThemeToggle from '../components/ThemeToggle';
 
 type AuthMode = 'signIn' | 'signUp' | 'forgotPassword';
+
+// Apple Sign-In is only offered off Android, per platform expectations.
+const isAndroidDevice = (): boolean => {
+  if (typeof navigator === 'undefined') return false;
+  const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform;
+  return /android/i.test(platform ?? navigator.userAgent);
+};
 
 const getAuthErrorMessage = (error: unknown): string => {
   if (!(error instanceof FirebaseError)) {
@@ -26,13 +34,13 @@ const getAuthErrorMessage = (error: unknown): string => {
     case 'auth/operation-not-allowed':
       return 'Enable Email/Password sign-in in the Firebase Console.';
     case 'auth/popup-closed-by-user':
-      return 'Google sign-in was closed before it finished.';
+      return 'Sign-in was closed before it finished.';
     case 'auth/popup-blocked':
-      return 'Your browser blocked the Google sign-in window. Allow popups and try again.';
+      return 'Your browser blocked the sign-in window. Allow popups and try again.';
     case 'auth/account-exists-with-different-credential':
       return 'An account already uses this email. Sign in with that account first.';
     case 'auth/credential-already-in-use':
-      return 'This Google account is already linked to another TitanTrack account.';
+      return 'This account is already linked to another TitanTrack account.';
     case 'auth/too-many-requests':
       return 'Too many attempts. Wait a while, then try again.';
     case 'auth/missing-email':
@@ -43,13 +51,14 @@ const getAuthErrorMessage = (error: unknown): string => {
 };
 
 const AuthPage: React.FC = () => {
-  const { signIn, signInWithGoogle, signInAsGuest, signUp, resetPassword } = useAppContext();
+  const { signIn, signInWithGoogle, signInWithApple, signInAsGuest, signUp, resetPassword } = useAppContext();
   const [mode, setMode] = useState<AuthMode>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [appleAvailable] = useState(() => !isAndroidDevice());
 
   const isSignUp = mode === 'signUp';
   const isForgotPassword = mode === 'forgotPassword';
@@ -100,6 +109,19 @@ const AuthPage: React.FC = () => {
 
     try {
       await signInWithGoogle();
+    } catch (error) {
+      setErrorMessage(getAuthErrorMessage(error));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleAppleSignIn = async () => {
+    setErrorMessage('');
+    setIsSubmitting(true);
+
+    try {
+      await signInWithApple();
     } catch (error) {
       setErrorMessage(getAuthErrorMessage(error));
     } finally {
@@ -163,14 +185,28 @@ const AuthPage: React.FC = () => {
 
         {!isForgotPassword && (
           <>
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={!isFirebaseConfigured || isSubmitting}
-              className="w-full bg-surface-2 border border-line hover:border-brand/50 disabled:opacity-50 text-ink font-semibold py-3 px-4 rounded-lg transition-colors cursor-pointer"
-            >
-              {isSubmitting ? 'Please wait...' : 'Continue with Google'}
-            </button>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={!isFirebaseConfigured || isSubmitting}
+                className="press w-full flex items-center justify-center gap-3 bg-surface-2 border border-line hover:border-brand/50 disabled:opacity-50 text-ink font-semibold py-3 px-4 rounded-lg transition-colors cursor-pointer"
+              >
+                <GoogleIcon size={18} />
+                Continue with Google
+              </button>
+              {appleAvailable && (
+                <button
+                  type="button"
+                  onClick={handleAppleSignIn}
+                  disabled={!isFirebaseConfigured || isSubmitting}
+                  className="press w-full flex items-center justify-center gap-3 bg-ink text-canvas hover:opacity-90 disabled:opacity-50 font-semibold py-3 px-4 rounded-lg transition-opacity cursor-pointer"
+                >
+                  <AppleIcon size={18} />
+                  Continue with Apple
+                </button>
+              )}
+            </div>
             <p className="text-center text-xs text-faint my-4 uppercase tracking-wide">Or use your email</p>
           </>
         )}

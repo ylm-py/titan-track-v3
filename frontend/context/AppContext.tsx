@@ -12,6 +12,7 @@ import {
   signIn as firebaseSignIn,
   signInAsGuest as firebaseSignInAsGuest,
   signInWithGoogle as firebaseSignInWithGoogle,
+  signInWithApple as firebaseSignInWithApple,
   signOut as firebaseSignOut,
   signUp as firebaseSignUp,
 } from '../services/firebase';
@@ -44,6 +45,7 @@ interface AppContextType extends AppState {
   isGuest: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
+  signInWithApple: () => Promise<void>;
   signInAsGuest: () => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -143,6 +145,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const signInWithGoogle = useCallback(async () => {
     const authenticatedUser = await firebaseSignInWithGoogle();
+    setUser(toAuthenticatedUser(authenticatedUser));
+
+    if (user?.isAnonymous && user.uid === authenticatedUser.uid && authenticatedUser.emailVerified) {
+      setIsInitialized(false);
+      try {
+        const loadedState = await loadState(authenticatedUser.uid, canSyncUser(authenticatedUser));
+        setState(loadedState);
+      } finally {
+        setIsInitialized(true);
+      }
+    }
+  }, [user]);
+
+  const signInWithApple = useCallback(async () => {
+    const authenticatedUser = await firebaseSignInWithApple();
     setUser(toAuthenticatedUser(authenticatedUser));
 
     if (user?.isAnonymous && user.uid === authenticatedUser.uid && authenticatedUser.emailVerified) {
@@ -415,6 +432,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     isGuest: Boolean(user?.isAnonymous),
     signIn,
     signInWithGoogle,
+    signInWithApple,
     signInAsGuest,
     signUp,
     signOut,
@@ -445,6 +463,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     user,
     signIn,
     signInWithGoogle,
+    signInWithApple,
     signInAsGuest,
     signUp,
     signOut,
