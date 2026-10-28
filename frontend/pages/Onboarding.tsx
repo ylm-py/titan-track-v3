@@ -14,7 +14,7 @@ interface OnboardingFormData {
 const Onboarding: React.FC = () => {
   const { updateProfile } = useAppContext();
   const navigate = useNavigate();
-  
+
   const [formData, setFormData] = useState<OnboardingFormData>({
     name: '',
     age: '',
@@ -41,7 +41,7 @@ const Onboarding: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <div className="min-h-screen flex items-center justify-center px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]">
       <div className="w-full max-w-md bg-surface p-8 rounded-2xl shadow-plate border border-line stagger">
         <div className="flex flex-col items-center mb-8">
           <div className="w-16 h-16 bg-brand rounded-2xl flex items-center justify-center mb-4 shadow-plate">
@@ -67,7 +67,7 @@ const Onboarding: React.FC = () => {
               required
             />
           </div>
-          
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor="profile-age" className="block text-sm font-medium text-muted mb-1">Age</label>

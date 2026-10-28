@@ -143,7 +143,7 @@ const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <div className="min-h-screen flex items-center justify-center px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]">
       <div className="fixed top-4 right-4 safe-top safe-x z-10">
         <ThemeToggle className="w-10 h-10" />
       </div>

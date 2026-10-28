@@ -152,7 +152,7 @@ const VerifyEmailPage: React.FC = () => {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-4">
+    <main className="min-h-screen flex items-center justify-center px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]">
       <section className="w-full max-w-md bg-surface p-8 rounded-2xl border border-line shadow-plate stagger">
         <div className="flex flex-col items-center text-center mb-8">
           <div className="w-16 h-16 bg-brand rounded-2xl flex items-center justify-center mb-4 shadow-plate">
