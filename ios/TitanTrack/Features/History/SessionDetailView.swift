@@ -1,0 +1,56 @@
+import SwiftUI
+
+/// The sets of one past workout, with edit and delete.
+struct SessionDetailView: View {
+    @Environment(StateStore.self) private var store
+    @Environment(WorkoutController.self) private var workout
+    @Environment(Navigator.self) private var navigator
+    @Environment(\.dismiss) private var dismiss
+    let sessionID: String
+    @State private var isConfirmingDelete = false
+
+    var body: some View {
+        if let session = store.state.history.first(where: { $0.id == sessionID }) {
+            List {
+                Section {
+                    HistoryRow(session: session)
+                }
+                ForEach(session.exercises) { exercise in
+                    Section(exercise.displayName) {
+                        ForEach(exercise.sets.enumerated(), id: \.element.id) { index, set in
+                            PastSetRow(number: index + 1, set: set)
+                        }
+                    }
+                }
+            }
+            .navigationTitle(session.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu("Options", systemImage: "ellipsis") {
+                        Button("Edit workout", systemImage: "pencil") { edit(session) }
+                            .disabled(store.state.activeWorkout != nil)
+                        Button("Delete workout", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+                    }
+                }
+            }
+            .confirmationDialog("Delete this workout?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) { delete(session) }
+            } message: {
+                Text("It will be removed from your history on all devices.")
+            }
+        } else {
+            ContentUnavailableView("Workout not found", systemImage: "questionmark.circle")
+        }
+    }
+
+    private func edit(_ session: WorkoutSession) {
+        workout.edit(session)
+        navigator.openWorkout()
+    }
+
+    private func delete(_ session: WorkoutSession) {
+        store.update { $0.history.removeAll { $0.id == session.id } }
+        dismiss()
+    }
+}
