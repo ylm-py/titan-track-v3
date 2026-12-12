@@ -46,4 +46,16 @@ struct WorkoutClockTests {
         #expect(clock.restEndsAt == start.addingTimeInterval(135))
         #expect(clock.restTotalSeconds == 15)
     }
+
+    @Test func removingRestShortensItAndEndsItWhenNothingIsLeft() {
+        var clock = WorkoutClock(workoutID: "w")
+        clock.startRest(seconds: 60, at: start)
+
+        clock.adjustRest(by: -15, at: start)
+        #expect(clock.restEndsAt == start.addingTimeInterval(45))
+        #expect(clock.restTotalSeconds == 45)
+
+        clock.adjustRest(by: -15, at: start.addingTimeInterval(40))
+        #expect(clock.restEndsAt == nil)
+    }
 }

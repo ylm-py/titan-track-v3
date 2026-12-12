@@ -17,10 +17,11 @@ struct ExercisePickerRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercise.name.capitalized)
-                    .font(.headline)
+                    .font(AppFont.body(17, .semibold, relativeTo: .headline))
+                    .foregroundStyle(Color.ink)
                 Text("\(exercise.target) · \(exercise.equipment)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(AppFont.body(14, relativeTo: .subheadline))
+                    .foregroundStyle(Color.muted)
             }
         }
         .contentShape(.rect)

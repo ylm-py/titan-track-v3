@@ -6,8 +6,8 @@ struct SyncErrorBanner: View {
 
     var body: some View {
         Label(message, systemImage: "exclamationmark.icloud")
-            .font(.footnote)
-            .foregroundStyle(.orange)
-            .card()
+            .font(AppFont.body(14, .medium, relativeTo: .footnote))
+            .foregroundStyle(Color.warn)
+            .card(fill: Color.warn.opacity(0.1), border: Color.warn.opacity(0.3), padding: Theme.spacing)
     }
 }

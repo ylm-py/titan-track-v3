@@ -9,12 +9,9 @@ struct ElapsedTimeText: View {
         if session.isEditingPast == true {
             Text("Editing · \(session.durationMinutes) min")
         } else if let clock, clock.isPaused {
-            Text(Duration.seconds(clock.activeTime(since: session.startDate, at: .now)), format: .time(pattern: .hourMinuteSecond))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+            Text("Paused \(Duration.seconds(clock.activeTime(since: session.startDate, at: .now)).formatted(.time(pattern: .hourMinuteSecond)))")
         } else {
             Text(session.startDate.addingTimeInterval(clock?.pausedSeconds ?? 0), style: .timer)
-                .monospacedDigit()
         }
     }
 }

@@ -7,6 +7,7 @@ struct RootView: View {
     @Environment(WorkoutController.self) private var workout
     @Environment(Navigator.self) private var navigator
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
 
     var body: some View {
         VStack {
@@ -29,6 +30,8 @@ struct RootView: View {
             sceneChanged(to: phase)
         }
         .onOpenURL(perform: open)
+        .tint(Color.brand)
+        .preferredColorScheme(appearance.colorScheme)
     }
 
     private func connect(for state: AuthState) {

@@ -11,7 +11,7 @@ struct CompactTimerText: View {
             Text(timerInterval: Date.now...ends, countsDown: true)
                 .monospacedDigit()
                 .frame(maxWidth: 44)
-                .foregroundStyle(.orange)
+                .foregroundStyle(Color.brand)
         } else {
             Text(state.effectiveStart, style: .timer)
                 .monospacedDigit()

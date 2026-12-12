@@ -99,9 +99,20 @@ final class WorkoutController {
     }
 
     func addRest(seconds: Int = 15) {
+        adjustRest(by: seconds)
+    }
+
+    func adjustRest(by seconds: Int) {
         guard var clock = currentClock() else { return }
-        clock.addRest(seconds: seconds, at: .now)
+        clock.adjustRest(by: seconds, at: .now)
         apply(clock)
+    }
+
+    /// Saves the workout as a new routine, keeping its exercises, sets and targets.
+    func saveAsRoutine(named name: String) {
+        guard let workout = activeWorkout, workout.exercises.isEmpty == false else { return }
+        let template = WorkoutTemplate.from(workout, named: name)
+        store.update { $0.templates.insert(template, at: 0) }
     }
 
     func togglePause() {

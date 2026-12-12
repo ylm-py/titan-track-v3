@@ -6,7 +6,7 @@ struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: AppGroup.todayWidgetKind, provider: TodayProvider()) { entry in
             TodayWidgetView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(for: .widget) { Color.surface }
                 .widgetURL(URL(string: entry.snapshot.activeWorkout == nil ? "titantrack://today" : "titantrack://workout"))
         }
         .configurationDisplayName("Today's workout")

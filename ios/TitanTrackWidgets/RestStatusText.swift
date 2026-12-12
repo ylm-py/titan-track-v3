@@ -13,7 +13,7 @@ struct RestStatusText: View {
                 Text(timerInterval: Date.now...ends, countsDown: true)
                     .monospacedDigit()
             }
-            .foregroundStyle(.orange)
+            .foregroundStyle(Color.brand)
         } else {
             Text(state.isPaused ? "Paused" : "Go: next set")
                 .foregroundStyle(.secondary)

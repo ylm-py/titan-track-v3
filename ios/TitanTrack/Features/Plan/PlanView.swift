@@ -1,45 +1,47 @@
 import SwiftUI
 
-/// The weekly plan: which routine to train on each day.
+/// The weekly plan, styled like the website's Program page.
 struct PlanView: View {
     @Environment(StateStore.self) private var store
+    @Environment(WorkoutController.self) private var workout
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         NavigationStack {
-            List {
-                if let program = store.state.program {
-                    Section {
-                        ForEach(orderedDays(of: program)) { day in
-                            PlanDayRow(day: day, templates: store.state.templates, onChange: assign)
+            TopBarScreen {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
+                        PageHeader(eyebrow: "Your plan", title: "Program")
+                        if let program = store.state.program {
+                            PlanTodaySection(program: program, onStart: start)
+                            PlanWeekSection(program: program, onAssign: assign, onRemove: removePlan)
+                        } else {
+                            VStack(spacing: Theme.spacing) {
+                                EmptyCard(systemImage: "calendar.badge.plus", title: "No plan yet", message: "Pick a routine for each training day. Today and the widget follow it.")
+                                Button("Create plan", systemImage: "plus", action: createPlan)
+                                    .buttonStyle(.brandFullWidth)
+                            }
                         }
-                    } header: {
-                        Text(program.name)
-                    } footer: {
-                        Text("Changes sync with the website.")
                     }
-                } else {
-                    ContentUnavailableView {
-                        Label("No plan yet", systemImage: "calendar.badge.plus")
-                    } description: {
-                        Text("Pick a routine for each training day.")
-                    } actions: {
-                        Button("Create plan", action: createPlan)
-                            .buttonStyle(.borderedProminent)
-                    }
+                    .padding(Theme.spacing)
                 }
             }
-            .navigationTitle("Plan")
         }
     }
 
-    /// Starts the list on the locale's first weekday.
-    private func orderedDays(of program: Program) -> [ProgramDay] {
-        let first = Calendar.current.firstWeekday - 1
-        return (0..<7).compactMap { program.day(for: (first + $0) % 7) }
+    private func start(_ template: WorkoutTemplate) {
+        if store.state.activeWorkout == nil {
+            workout.start(template)
+        }
+        navigator.openWorkout()
     }
 
     private func createPlan() {
         store.update { $0.program = .empty(named: "My plan") }
+    }
+
+    private func removePlan() {
+        store.update { $0.program = nil }
     }
 
     private func assign(_ templateID: String?, to weekday: Int) {

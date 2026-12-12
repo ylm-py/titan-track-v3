@@ -37,14 +37,14 @@ struct WorkoutLiveActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: context.state.isResting ? "timer" : "dumbbell.fill")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.brand)
             } compactTrailing: {
                 CompactTimerText(state: context.state)
             } minimal: {
                 Image(systemName: context.state.isResting ? "timer" : "dumbbell.fill")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.brand)
             }
-            .keylineTint(.orange)
+            .keylineTint(Color.brand)
             .widgetURL(URL(string: "titantrack://workout"))
         }
     }

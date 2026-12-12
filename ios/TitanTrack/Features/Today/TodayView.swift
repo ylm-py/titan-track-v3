@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// What to do today: the planned routine, "workout done" after training, or a rest day.
+/// The home screen, laid out like the website dashboard: greeting, stat band,
+/// today's plan, quick start, routines and recent activity.
 struct TodayView: View {
     @Environment(StateStore.self) private var store
     @Environment(WorkoutController.self) private var workout
@@ -8,21 +9,27 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.spacing) {
-                    if let error = store.syncError {
-                        SyncErrorBanner(message: error)
+            TopBarScreen {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
+                        if let error = store.syncError {
+                            SyncErrorBanner(message: error)
+                        }
+                        GreetingHeader(name: store.state.profile?.name)
+                        StatBand(history: store.state.history)
+                        if store.state.program != nil {
+                            TodayPlanSection(onStart: start)
+                        }
+                        QuickStartSection(onStartEmpty: startEmpty)
+                        HomeRoutinesSection(onStart: start)
+                        RecentActivitySection()
                     }
-                    TodayStatusCard(onStart: start)
-                    WeekStripView()
-                    TodayStatsView()
+                    .padding(Theme.spacing)
                 }
-                .padding()
-            }
-            .navigationTitle(Date.now.formatted(.dateTime.weekday(.wide).day().month()))
-            .overlay {
-                if store.isLoaded == false {
-                    ProgressView()
+                .overlay {
+                    if store.isLoaded == false {
+                        ProgressView()
+                    }
                 }
             }
         }
@@ -31,6 +38,13 @@ struct TodayView: View {
     private func start(_ template: WorkoutTemplate) {
         if store.state.activeWorkout == nil {
             workout.start(template)
+        }
+        navigator.openWorkout()
+    }
+
+    private func startEmpty() {
+        if store.state.activeWorkout == nil {
+            workout.startEmpty()
         }
         navigator.openWorkout()
     }

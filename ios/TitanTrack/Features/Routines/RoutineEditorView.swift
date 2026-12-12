@@ -16,7 +16,9 @@ struct RoutineEditorView: View {
             Form {
                 Section("Name") {
                     TextField("Routine name", text: $draft.name)
+                        .font(AppFont.display(22, .bold))
                 }
+                .listRowBackground(Color.surface)
                 Section {
                     ForEach($draft.exercises) { $exercise in
                         TemplateExerciseEditor(exercise: $exercise)
@@ -24,14 +26,21 @@ struct RoutineEditorView: View {
                     .onMove(perform: move)
                     .onDelete(perform: delete)
                     Button("Add exercise", systemImage: "plus") { isPickingExercise = true }
+                        .font(AppFont.body(16, .semibold))
+                        .foregroundStyle(Color.brand)
                 } header: {
                     Text("Exercises")
+                }
+                .listRowBackground(Color.surface)
+                .font(AppFont.body(16))
+                Section {
                 } footer: {
                     Text("Reps can be a range like 6–8 or text like \"10 each leg\". Rest is the timer after each set.")
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .navigationTitle("Edit routine")
+            .appBackground()
+            .navigationTitle(draft.name.isEmpty ? "New routine" : "Edit routine")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

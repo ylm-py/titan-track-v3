@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The workout logger: sets, targets, form photos, rest timer, reorder and swap.
+/// The workout logger, laid out like the website: one card per exercise with its
+/// target, last time, form guide and set grid, and the rest timer card at the bottom.
 struct WorkoutView: View {
     @Environment(StateStore.self) private var store
     @Environment(WorkoutController.self) private var workout
@@ -8,33 +9,52 @@ struct WorkoutView: View {
     @State private var picker: ExercisePickerMode?
     @State private var isConfirmingFinish = false
     @State private var isConfirmingDiscard = false
+    @State private var savedRoutineName: String?
     @FocusState private var focusedField: SetField?
 
     var body: some View {
         NavigationStack {
             if let session = store.state.activeWorkout {
-                List {
-                    WorkoutHeader(session: session)
-                    ForEach(session.exercises) { exercise in
-                        LoggedExerciseSection(
-                            exercise: exercise,
-                            position: position(of: exercise, in: session),
-                            focusedField: $focusedField,
-                            onAction: { handle($0, for: exercise) }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        Text("Couldn't do a set? Leave reps at 0 and tick it: it's marked missed and not counted.")
+                            .font(AppFont.body(13, relativeTo: .footnote))
+                            .foregroundStyle(Color.faint)
+                        if session.exercises.isEmpty {
+                            EmptyCard(systemImage: "dumbbell", title: "No exercises yet", message: "Tap the button below to start.")
+                        }
+                        ForEach(session.exercises) { exercise in
+                            ExerciseCard(
+                                exercise: exercise,
+                                position: position(of: exercise, in: session),
+                                focusedField: $focusedField,
+                                onAction: { handle($0, for: exercise) }
+                            )
+                        }
+                        WorkoutFooterButtons(
+                            onAddExercise: { picker = .add },
+                            onSaveRoutine: { saveAsRoutine(session) },
+                            onDiscard: { isConfirmingDiscard = true },
+                            canSaveRoutine: session.exercises.isEmpty == false && session.isEditingPast != true
                         )
                     }
-                    Section {
-                        Button("Add exercise", systemImage: "plus") { picker = .add }
-                    }
+                    .padding(Theme.spacing)
                 }
-                .listSectionSpacing(.compact)
                 .scrollDismissesKeyboard(.interactively)
-                .navigationTitle(session.name)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { toolbar(for: session) }
-                .safeAreaInset(edge: .bottom) {
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    WorkoutTopBar(session: session, onMinimize: dismiss.callAsFunction, onFinish: { isConfirmingFinish = true })
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
                     RestTimerBar()
                 }
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") { focusedField = nil }
+                    }
+                }
+                .appBackground()
                 .sensoryFeedback(.success, trigger: workout.restFinishedCount)
                 .sheet(item: $picker) { mode in
                     ExercisePickerView(title: mode.title, onPick: { pick($0, mode: mode) })
@@ -49,8 +69,13 @@ struct WorkoutView: View {
                 } message: {
                     Text("Nothing from this session will be saved.")
                 }
+                .alert("Routine saved", isPresented: isShowingSavedAlert) {
+                } message: {
+                    Text("\(savedRoutineName ?? "") is now in your routines.")
+                }
             } else {
                 ContentUnavailableView("No workout running", systemImage: "figure.strengthtraining.traditional")
+                    .appBackground()
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
                             Button("Close", action: dismiss.callAsFunction)
@@ -60,28 +85,8 @@ struct WorkoutView: View {
         }
     }
 
-    @ToolbarContentBuilder
-    private func toolbar(for session: WorkoutSession) -> some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button("Minimize", systemImage: "chevron.down", action: dismiss.callAsFunction)
-        }
-        ToolbarItem(placement: .confirmationAction) {
-            Button("Finish") { isConfirmingFinish = true }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu("More", systemImage: "ellipsis") {
-                if session.isEditingPast != true {
-                    Button(workout.clock?.isPaused == true ? "Resume" : "Pause",
-                           systemImage: workout.clock?.isPaused == true ? "play" : "pause",
-                           action: workout.togglePause)
-                }
-                Button("Discard workout", systemImage: "trash", role: .destructive) { isConfirmingDiscard = true }
-            }
-        }
-        ToolbarItemGroup(placement: .keyboard) {
-            Spacer()
-            Button("Done") { focusedField = nil }
-        }
+    private var isShowingSavedAlert: Binding<Bool> {
+        Binding { savedRoutineName != nil } set: { if $0 == false { savedRoutineName = nil } }
     }
 
     private func position(of exercise: LoggedExercise, in session: WorkoutSession) -> ExercisePosition {
@@ -113,6 +118,11 @@ struct WorkoutView: View {
         case .add: workout.update { $0.addExercise(exercise) }
         case .replace(let id): workout.update { $0.replaceExercise(id: id, with: exercise) }
         }
+    }
+
+    private func saveAsRoutine(_ session: WorkoutSession) {
+        workout.saveAsRoutine(named: session.name)
+        savedRoutineName = session.name
     }
 
     private func finishMessage(for session: WorkoutSession) -> String {
