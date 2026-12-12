@@ -53,7 +53,10 @@ const isTemplateExercise = (value: unknown): boolean =>
   isRecord(value)
   && typeof value.exerciseId === 'string'
   && typeof value.name === 'string'
-  && typeof value.targetSets === 'number';
+  && typeof value.targetSets === 'number'
+  && (value.reps === undefined || typeof value.reps === 'string')
+  && (value.restSeconds === undefined || typeof value.restSeconds === 'number')
+  && (value.note === undefined || typeof value.note === 'string');
 
 const isWorkoutTemplate = (value: unknown): boolean =>
   isRecord(value)

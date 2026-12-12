@@ -2,18 +2,23 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Play, Pencil, Trash2, ClipboardList, Minus, X, Check, Dumbbell } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import { cleanTarget, formatRest, formatTarget } from '../utils/exercises';
 import ExerciseBrowser from '../components/ExerciseBrowser';
 import type { Exercise, TemplateExercise, WorkoutTemplate } from '../types';
 
+const REST_OPTIONS = [45, 60, 75, 90, 120, 150, 180, 240];
+
 const Routines: React.FC = () => {
-  const { templates, activeWorkout, startWorkoutFromTemplate, deleteTemplate, createTemplate, renameTemplate } = useAppContext();
+  const { templates, activeWorkout, startWorkoutFromTemplate, deleteTemplate, createTemplate, updateTemplate } = useAppContext();
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<TemplateExercise[]>([]);
 
   const resetCreate = () => {
     setCreating(false);
+    setEditingId(null);
     setName('');
     setPicked([]);
   };
@@ -35,10 +40,30 @@ const Routines: React.FC = () => {
     ));
   };
 
+  const updatePicked = (exerciseId: string, changes: Partial<TemplateExercise>) => {
+    setPicked(prev => prev.map(item => (item.exerciseId === exerciseId ? { ...item, ...changes } : item)));
+  };
+
   const handleSave = () => {
     if (!name.trim() || picked.length === 0) return;
-    createTemplate(name, picked);
+    // Drop empty target fields so no undefined value is synced.
+    const exercises = picked.map(({ reps, restSeconds, note, ...rest }) => ({
+      ...rest,
+      ...cleanTarget({ reps, restSeconds, note }),
+    }));
+    if (editingId) {
+      updateTemplate(editingId, name, exercises);
+    } else {
+      createTemplate(name, exercises);
+    }
     resetCreate();
+  };
+
+  const handleEdit = (template: WorkoutTemplate) => {
+    setEditingId(template.id);
+    setName(template.name);
+    setPicked(template.exercises.map(exercise => ({ ...exercise })));
+    setCreating(true);
   };
 
   const handleStart = (template: WorkoutTemplate) => {
@@ -47,11 +72,6 @@ const Routines: React.FC = () => {
     }
     startWorkoutFromTemplate(template);
     navigate('/workout');
-  };
-
-  const handleRename = (template: WorkoutTemplate) => {
-    const next = window.prompt('Rename routine', template.name);
-    if (next) renameTemplate(template.id, next);
   };
 
   const handleDelete = (template: WorkoutTemplate) => {
@@ -65,7 +85,7 @@ const Routines: React.FC = () => {
       <div className="h-full flex flex-col space-y-5">
         <header className="flex items-center justify-between">
           <div>
-            <h1 className="font-display text-3xl font-extrabold text-ink uppercase tracking-tight">New Routine</h1>
+            <h1 className="font-display text-3xl font-extrabold text-ink uppercase tracking-tight">{editingId ? 'Edit Routine' : 'New Routine'}</h1>
             <p className="text-muted text-sm mt-1">Name it, pick your lifts, set your targets.</p>
           </div>
           <button onClick={resetCreate} className="press p-2 text-muted hover:text-ink transition-colors cursor-pointer" aria-label="Cancel">
@@ -85,7 +105,8 @@ const Routines: React.FC = () => {
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-widest text-muted">{picked.length} selected</p>
             {picked.map(item => (
-              <div key={item.exerciseId} className="flex items-center justify-between bg-surface border border-line rounded-xl px-4 py-2.5">
+              <div key={item.exerciseId} className="bg-surface border border-line rounded-xl px-4 py-2.5 space-y-2">
+              <div className="flex items-center justify-between">
                 <span className="font-medium text-ink truncate pr-3">{item.name}</span>
                 <div className="flex items-center gap-2 shrink-0">
                   <button onClick={() => adjustSets(item.exerciseId, -1)} className="press h-7 w-7 rounded-lg bg-canvas border border-line text-ink flex items-center justify-center cursor-pointer" aria-label="Fewer sets">
@@ -96,6 +117,34 @@ const Routines: React.FC = () => {
                     <Plus size={14} />
                   </button>
                 </div>
+              </div>
+              <div className="grid grid-cols-[5rem_6rem_1fr] gap-2">
+                <input
+                  type="text"
+                  value={item.reps ?? ''}
+                  onChange={event => updatePicked(item.exerciseId, { reps: event.target.value })}
+                  placeholder="Reps"
+                  aria-label={`Reps for ${item.name}`}
+                  className="min-w-0 bg-canvas border border-line rounded-lg px-2 py-1.5 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-brand"
+                />
+                <select
+                  value={item.restSeconds ?? ''}
+                  onChange={event => updatePicked(item.exerciseId, { restSeconds: event.target.value ? Number(event.target.value) : undefined })}
+                  aria-label={`Rest for ${item.name}`}
+                  className="min-w-0 bg-canvas border border-line rounded-lg px-2 py-1.5 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-brand cursor-pointer"
+                >
+                  <option value="">Rest</option>
+                  {REST_OPTIONS.map(seconds => <option key={seconds} value={seconds}>{formatRest(seconds)}</option>)}
+                </select>
+                <input
+                  type="text"
+                  value={item.note ?? ''}
+                  onChange={event => updatePicked(item.exerciseId, { note: event.target.value })}
+                  placeholder="Note, e.g. start 40 kg"
+                  aria-label={`Note for ${item.name}`}
+                  className="min-w-0 bg-canvas border border-line rounded-lg px-2 py-1.5 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-brand"
+                />
+              </div>
               </div>
             ))}
           </div>
@@ -154,12 +203,25 @@ const Routines: React.FC = () => {
                     <Dumbbell size={14} />
                     {template.exercises.length} exercise{template.exercises.length === 1 ? '' : 's'}
                   </div>
-                  <p className="text-xs text-faint mt-2 truncate">
-                    {template.exercises.map(exercise => exercise.name).join(' · ') || 'Empty routine'}
-                  </p>
+                  {template.exercises.some(exercise => formatTarget(exercise.targetSets, exercise)) ? (
+                    <ul className="text-xs text-faint mt-2 space-y-0.5">
+                      {template.exercises.map(exercise => {
+                        const target = formatTarget(exercise.targetSets, exercise);
+                        return (
+                          <li key={exercise.exerciseId} className="truncate">
+                            <span className="text-muted">{exercise.name}</span>{target && ` · ${target}`}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-faint mt-2 truncate">
+                      {template.exercises.map(exercise => exercise.name).join(' · ') || 'Empty routine'}
+                    </p>
+                  )}
                 </div>
                 <div className="flex gap-2 shrink-0">
-                  <button onClick={() => handleRename(template)} className="press p-2 bg-canvas text-ink rounded-lg hover:bg-surface-2 transition-colors border border-line cursor-pointer" title="Rename">
+                  <button onClick={() => handleEdit(template)} className="press p-2 bg-canvas text-ink rounded-lg hover:bg-surface-2 transition-colors border border-line cursor-pointer" title="Edit">
                     <Pencil size={16} />
                   </button>
                   <button onClick={() => handleDelete(template)} className="press p-2 bg-canvas text-danger rounded-lg hover:bg-surface-2 transition-colors border border-line cursor-pointer" title="Delete">
