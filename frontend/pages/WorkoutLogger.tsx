@@ -7,6 +7,7 @@ import { getLoggedExerciseDetails, getExerciseStats, estimateOneRepMax } from '.
 import { showReminderNow } from '../services/notifications';
 import ExerciseBrowser from '../components/ExerciseBrowser';
 import RestTimer from '../components/RestTimer';
+import ExerciseGuide from '../components/ExerciseGuide';
 import type { Exercise, WorkoutSet } from '../types';
 
 const REST_SECONDS_KEY = 'titantrack-rest-seconds';
@@ -278,6 +279,12 @@ const WorkoutLogger: React.FC = () => {
                     </button>
                   </div>
                 </div>
+
+                <ExerciseGuide
+                  exerciseId={loggedEx.exerciseId}
+                  name={exerciseDetails.name}
+                  steps={exercises.find(exercise => exercise.id === loggedEx.exerciseId)?.steps}
+                />
 
                 {/* Previous performance */}
                 <div className="flex items-center justify-between gap-2 px-4 py-2 text-xs text-muted border-b border-line">

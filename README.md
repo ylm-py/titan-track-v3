@@ -8,6 +8,7 @@ Live: https://ylm-py.github.io/titan-track-v3/
 
 - Library of 5,600+ exercises, searchable by name, equipment, body part and target muscle
 - Routines and a workout logger with rest timer, PR detection and estimated 1RM
+- "How to do it" panel in the logger: start/end photos for about 300 common exercises, the steps, and a YouTube search link for every exercise
 - Plan page: install a starter program (PPL, Upper/Lower, Full Body, 5x5) and get a weekly schedule
 - Month calendar with logged days and streak
 - History you can edit, bodyweight chart, analytics
@@ -46,11 +47,21 @@ npm run import:exercises -- --project YOUR_PROJECT_ID --dry-run   # check first
 npm run import:exercises -- --project YOUR_PROJECT_ID
 ```
 
+Exercise photos come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain). The catalog's own media can't be reused without a license from its owner, so it isn't shown. The two datasets name exercises differently, so `frontend/public/exercise-photos.json` maps catalog IDs to photo folders. To rebuild it:
+
+```bash
+curl -L -o /tmp/free-exercises.json https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json
+npm run build:photos -- --photos /tmp/free-exercises.json
+```
+
+Only exact name matches and a short hand-checked alias list are kept. Exercises without a match show the steps and a YouTube link instead.
+
 Tests:
 
 ```bash
 npm run test:import
 npm run test:catalog
+npm run test:photos
 ```
 
 ## Roadmap

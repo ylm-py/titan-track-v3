@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Dumbbell, Plus, RefreshCw, Search } from 'lu
 import type { Exercise } from '../types';
 import { useExerciseCatalog } from '../context/ExerciseCatalogContext';
 import { filterExercises } from '../utils/exercises';
+import { useExercisePhotos, youtubeSearchUrl } from '../utils/exercisePhotos';
 
 interface ExerciseBrowserProps {
   onSelect: (exercise: Exercise) => void;
@@ -10,6 +11,20 @@ interface ExerciseBrowserProps {
 }
 
 const PAGE_SIZE = 24;
+
+const ExercisePhoto: React.FC<{ exercise: Exercise }> = ({ exercise }) => {
+  const photos = useExercisePhotos(exercise.id);
+  if (photos) {
+    return <img src={photos[0]} alt={exercise.name} width={180} height={135} loading="lazy" className="w-[180px] h-[135px] max-w-full object-cover rounded-md border border-line bg-canvas" />;
+  }
+  if (!exercise.imageUrl) return null;
+  return (
+    <figure>
+      <img src={exercise.imageUrl} alt={exercise.name} width={180} height={180} loading="lazy" className="w-[180px] h-[180px] max-w-full object-contain" />
+      <figcaption className="text-xs text-muted mt-1">{exercise.attribution}</figcaption>
+    </figure>
+  );
+};
 
 const ExerciseBrowser: React.FC<ExerciseBrowserProps> = ({ onSelect, selectedIds }) => {
   const { exercises, isLoading, errorMessage, refreshCatalog } = useExerciseCatalog();
@@ -80,17 +95,13 @@ const ExerciseBrowser: React.FC<ExerciseBrowserProps> = ({ onSelect, selectedIds
                       <p className="text-xs text-muted mt-1">Target: {exercise.target}</p>
                     </div>
                   </div>
-                  {exercise.imageUrl && (
-                    <figure>
-                      <img src={exercise.imageUrl} alt={exercise.name} width={180} height={180} loading="lazy" className="w-[180px] h-[180px] max-w-full object-contain" />
-                      <figcaption className="text-xs text-muted mt-1">{exercise.attribution}</figcaption>
-                    </figure>
-                  )}
+                  <ExercisePhoto exercise={exercise} />
                   <details className="text-sm text-muted">
                     <summary className="cursor-pointer text-brand">Instructions</summary>
                     {exercise.steps?.length ? (
                       <ol className="list-decimal pl-5 mt-2 space-y-2">{exercise.steps.map((step, index) => <li key={`${exercise.id}-${index}`}>{step}</li>)}</ol>
                     ) : <p className="mt-2">{exercise.description}</p>}
+                    <a href={youtubeSearchUrl(exercise.name)} target="_blank" rel="noopener noreferrer" className="inline-block mt-2 text-brand hover:underline">Watch on YouTube</a>
                   </details>
                   <button
                     type="button"
