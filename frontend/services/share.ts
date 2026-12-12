@@ -1,4 +1,5 @@
 import type { WorkoutSession, LoggedExercise, Exercise } from '../types';
+import { isWorkingSet } from '../utils/exercises';
 
 export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'unsupported';
 
@@ -24,7 +25,7 @@ export const buildSummary = (session: WorkoutSession, exercises: Exercise[]): Wo
   const lines: string[] = [];
 
   for (const loggedExercise of session.exercises) {
-    const completed = loggedExercise.sets.filter(set => set.completed);
+    const completed = loggedExercise.sets.filter(isWorkingSet);
     if (completed.length === 0) continue;
     totalSets += completed.length;
     for (const set of completed) {

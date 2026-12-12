@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Check, X, Trash2, ChevronLeft, Save, Trophy, ClipboardList } from 'lucide-react';
+import { Plus, Check, X, Trash2, ChevronLeft, Save, Trophy, ClipboardList, ArrowUp, ArrowDown, Repeat } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useExerciseCatalog } from '../context/ExerciseCatalogContext';
 import { getLoggedExerciseDetails, getExerciseStats, estimateOneRepMax, formatTarget } from '../utils/exercises';
@@ -48,6 +48,8 @@ const WorkoutLogger: React.FC = () => {
     addSet, 
     removeSet, 
     removeExercise, 
+    moveExercise,
+    replaceExercise,
     finishWorkout, 
     cancelWorkout,
     saveActiveAsTemplate
@@ -56,6 +58,8 @@ const WorkoutLogger: React.FC = () => {
   const navigate = useNavigate();
 
   const [isAddingExercise, setIsAddingExercise] = useState(false);
+  // Logged exercise being swapped for another one (this workout only).
+  const [replacingId, setReplacingId] = useState<string | null>(null);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [restTotal, setRestTotal] = useState(readDefaultRest);
@@ -144,7 +148,7 @@ const WorkoutLogger: React.FC = () => {
 
   if (!activeWorkout) {
     return (
-      <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center space-y-4">
         <p className="text-muted">No active workout.</p>
         <button 
           onClick={() => navigate('/')}
@@ -179,13 +183,47 @@ const WorkoutLogger: React.FC = () => {
     saveActiveAsTemplate(name);
   };
 
+  // Tick with reps entered: done. Tick with 0 reps: missed (tried, couldn't do it; not counted).
+  // Tick a done or missed set again: back to not done.
   const handleToggleSet = (exerciseId: string, set: WorkoutSet, restSeconds?: number) => {
-    const nowCompleted = !set.completed;
-    updateSet(exerciseId, set.id, { completed: nowCompleted });
-    if (nowCompleted && !activeWorkout?.isEditingPast) {
+    if (set.completed || set.missed) {
+      updateSet(exerciseId, set.id, { completed: false, missed: false });
+      return;
+    }
+    if (set.reps <= 0) {
+      updateSet(exerciseId, set.id, { completed: false, missed: true });
+      return;
+    }
+    updateSet(exerciseId, set.id, { completed: true, missed: false });
+    if (!activeWorkout?.isEditingPast) {
       startRest(restSeconds);
     }
   };
+
+  const handleReplaceExercise = (exercise: Exercise) => {
+    if (replacingId) replaceExercise(replacingId, exercise);
+    setReplacingId(null);
+  };
+
+  // --- Swap Exercise View ---
+  if (replacingId) {
+    const current = activeWorkout.exercises.find(exercise => exercise.id === replacingId);
+    return (
+      <div className="space-y-4">
+        <header className="flex items-center gap-4 mb-6">
+          <button aria-label="Back to workout" title="Back to workout" onClick={() => setReplacingId(null)} className="p-2 bg-surface rounded-full text-muted hover:text-brand cursor-pointer transition-colors">
+            <ChevronLeft size={24} />
+          </button>
+          <div className="min-w-0">
+            <h1 className="font-display text-xl font-bold text-ink uppercase tracking-wide">Swap Exercise</h1>
+            {current && <p className="text-sm text-muted truncate">Replacing {current.name ?? 'exercise'} for this workout only</p>}
+          </div>
+        </header>
+
+        <ExerciseBrowser onSelect={handleReplaceExercise} selectedIds={activeWorkout.exercises.map(exercise => exercise.exerciseId)} />
+      </div>
+    );
+  }
 
   // --- Add Exercise Modal/View ---
   if (isAddingExercise) {
@@ -205,7 +243,7 @@ const WorkoutLogger: React.FC = () => {
 
   // --- Main Logger View ---
   return (
-    <div className="h-full flex flex-col pb-20 md:pb-0 relative">
+    <div className="flex flex-col pb-28 md:pb-24 relative">
       {/* Custom Confirm Modal */}
       {showCancelConfirm && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -253,8 +291,12 @@ const WorkoutLogger: React.FC = () => {
         </button>
       </header>
 
+      {!activeWorkout.isEditingPast && activeWorkout.exercises.length > 0 && (
+        <p className="text-xs text-faint mb-4">Couldn't do a set? Leave reps at 0 and tick it: it's marked missed and not counted.</p>
+      )}
+
       {/* Exercises List */}
-      <div className="flex-1 overflow-y-auto space-y-6">
+      <div className="space-y-6">
         {activeWorkout.exercises.length === 0 ? (
           <div className="text-center py-12 text-faint">
             <p>No exercises added yet.</p>
@@ -274,17 +316,45 @@ const WorkoutLogger: React.FC = () => {
                   <h3 className="font-display font-bold text-brand text-lg uppercase tracking-wide min-w-0 truncate">
                     {index + 1}. {exerciseDetails.name}
                   </h3>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-0.5 shrink-0">
                     {hasPr && (
-                      <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-brand bg-brand/10 border border-brand/30 px-2 py-0.5 rounded-full">
+                      <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-brand bg-brand/10 border border-brand/30 px-2 py-0.5 rounded-full mr-1">
                         <Trophy size={12} /> PR
                       </span>
                     )}
+                    <button
+                      onClick={() => moveExercise(loggedEx.id, -1)}
+                      disabled={index === 0}
+                      aria-label="Move up"
+                      title="Move up"
+                      className="text-faint hover:text-ink p-1.5 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-default"
+                    >
+                      <ArrowUp size={17} />
+                    </button>
+                    <button
+                      onClick={() => moveExercise(loggedEx.id, 1)}
+                      disabled={index === activeWorkout.exercises.length - 1}
+                      aria-label="Move down"
+                      title="Move down"
+                      className="text-faint hover:text-ink p-1.5 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-default"
+                    >
+                      <ArrowDown size={17} />
+                    </button>
+                    <button
+                      onClick={() => setReplacingId(loggedEx.id)}
+                      aria-label="Swap exercise"
+                      title="Swap exercise"
+                      className="text-faint hover:text-brand p-1.5 transition-colors cursor-pointer"
+                    >
+                      <Repeat size={17} />
+                    </button>
                     <button 
                       onClick={() => removeExercise(loggedEx.id)}
-                      className="text-faint hover:text-danger p-1 transition-colors cursor-pointer"
+                      aria-label="Remove exercise"
+                      title="Remove exercise"
+                      className="text-faint hover:text-danger p-1.5 transition-colors cursor-pointer"
                     >
-                      <Trash2 size={18} />
+                      <Trash2 size={17} />
                     </button>
                   </div>
                 </div>
@@ -331,6 +401,8 @@ const WorkoutLogger: React.FC = () => {
                         setRowClasses = 'bg-brand/10 border border-brand/40';
                       } else if (set.completed) {
                         setRowClasses = 'bg-ok/10 border border-ok/30';
+                      } else if (set.missed) {
+                        setRowClasses = 'bg-danger/10 border border-danger/30';
                       }
                       return (
                       <div 
@@ -371,13 +443,17 @@ const WorkoutLogger: React.FC = () => {
                           )}
                           <button
                             onClick={() => handleToggleSet(loggedEx.id, set, loggedEx.target?.restSeconds)}
+                            aria-label={set.completed ? 'Set done' : set.missed ? 'Set missed' : 'Mark set'}
+                            title={set.missed ? 'Missed: not counted' : undefined}
                             className={`w-10 h-10 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
                               set.completed 
                                 ? 'bg-ok text-white shadow-plate' 
-                                : 'bg-surface border border-line text-muted hover:bg-surface-2'
+                                : set.missed
+                                  ? 'bg-danger/80 text-white'
+                                  : 'bg-surface border border-line text-muted hover:bg-surface-2'
                             }`}
                           >
-                            <Check size={20} />
+                            {set.missed ? <X size={20} /> : <Check size={20} />}
                           </button>
                         </div>
                       </div>
@@ -391,6 +467,9 @@ const WorkoutLogger: React.FC = () => {
                   >
                     <Plus size={16} /> Add Set
                   </button>
+                  {loggedEx.sets.some(set => set.missed) && (
+                    <p className="text-xs text-faint mt-2 text-center">Red sets were missed and don't count. Tap one again to undo.</p>
+                  )}
                 </div>
               </div>
             );

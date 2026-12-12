@@ -5,7 +5,7 @@ import {
 import { Activity, TrendingUp, Calendar } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useExerciseCatalog } from '../context/ExerciseCatalogContext';
-import { getLoggedExerciseDetails } from '../utils/exercises';
+import { getLoggedExerciseDetails, isWorkingSet } from '../utils/exercises';
 
 const CHART_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4'];
 
@@ -19,7 +19,7 @@ const Analytics: React.FC = () => {
       let totalVolume = 0;
       session.exercises.forEach(ex => {
         ex.sets.forEach(set => {
-          if (set.completed) {
+          if (isWorkingSet(set)) {
             totalVolume += (set.weight * set.reps);
           }
         });
@@ -40,7 +40,7 @@ const Analytics: React.FC = () => {
         if (exerciseDetails) {
           const mg = exerciseDetails.muscleGroup;
           // Count completed sets as effort
-          const completedSets = ex.sets.filter(s => s.completed).length;
+          const completedSets = ex.sets.filter(isWorkingSet).length;
           distribution[mg] = (distribution[mg] || 0) + completedSets;
         }
       });
@@ -64,7 +64,7 @@ const Analytics: React.FC = () => {
 
   if (history.length === 0) {
     return (
-      <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center space-y-4">
         <Activity size={48} className="text-faint mb-4" />
         <h2 className="font-display text-xl font-bold text-ink uppercase tracking-wide">No Data Yet</h2>
         <p className="text-muted max-w-xs">Complete some workouts to see your progress charts and analytics here.</p>

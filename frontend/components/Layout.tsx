@@ -32,9 +32,10 @@ const Wordmark: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
 const Layout: React.FC = () => {
   const { activeWorkout } = useAppContext();
   const location = useLocation();
+  const showBanner = Boolean(activeWorkout) && location.pathname !== '/workout';
 
   return (
-    <div className="flex flex-col h-screen text-ink overflow-hidden">
+    <div className="flex flex-col h-[100dvh] text-ink overflow-hidden">
       <TutorialOverlay />
       {/* Top bar (mobile) */}
       <header className="md:hidden sticky top-0 z-30 border-b border-line bg-surface/80 backdrop-blur-sm safe-top safe-x">
@@ -45,14 +46,19 @@ const Layout: React.FC = () => {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-20 safe-x">
-        <div className="max-w-4xl mx-auto p-4 md:p-8 h-full">
+      {/* The only scroll container: pages must not add their own (nested scrolling gets stuck on iOS). */}
+      <main
+        className={`flex-1 min-h-0 overflow-y-auto overscroll-contain md:pl-20 safe-x ${
+          showBanner ? 'pb-[calc(11rem+env(safe-area-inset-bottom))] md:pb-24' : 'pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0'
+        }`}
+      >
+        <div className="max-w-4xl mx-auto p-4 md:p-8 min-h-full">
           <Outlet />
         </div>
       </main>
 
       {/* Active Workout Floating Banner */}
-      {activeWorkout && location.pathname !== '/workout' && (
+      {activeWorkout && showBanner && (
         <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-0 right-0 md:bottom-4 md:left-24 md:right-auto md:max-w-sm p-2 z-40 safe-x">
           <NavLink
             to="/workout"

@@ -4,6 +4,8 @@ import { Play, Plus, History, ChevronRight, Flame, Dumbbell, ClipboardList, Tras
 import { useAppContext } from '../context/AppContext';
 import AnimatedNumber from '../components/AnimatedNumber';
 import type { WorkoutTemplate } from '../types';
+import { findTodaysWorkout, isWorkingSet } from '../utils/exercises';
+import WorkoutDoneCard from '../components/WorkoutDoneCard';
 
 const Dashboard: React.FC = () => {
   const { profile, history, activeWorkout, templates, program, isGuest, startWorkout, startWorkoutFromTemplate, deleteTemplate } = useAppContext();
@@ -12,7 +14,7 @@ const Dashboard: React.FC = () => {
   const recentWorkouts = history.slice(0, 3);
   const totalWorkouts = history.length;
   const totalSets = history.reduce(
-    (acc, session) => acc + session.exercises.reduce((sum, ex) => sum + ex.sets.length, 0),
+    (acc, session) => acc + session.exercises.reduce((sum, ex) => sum + ex.sets.filter(isWorkingSet).length, 0),
     0,
   );
   const weekStart = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -23,6 +25,7 @@ const Dashboard: React.FC = () => {
   const todayTemplate = todayDay?.templateId
     ? templates.find(template => template.id === todayDay.templateId) ?? null
     : null;
+  const todaysWorkout = findTodaysWorkout(history);
 
   const handleStartEmpty = () => {
     if (activeWorkout) {
@@ -107,7 +110,9 @@ const Dashboard: React.FC = () => {
               View week
             </button>
           </div>
-          {todayTemplate ? (
+          {todaysWorkout ? (
+            <WorkoutDoneCard session={todaysWorkout} />
+          ) : todayTemplate ? (
             <button
               onClick={() => handleStartTemplate(todayTemplate)}
               className="w-full flex items-center justify-between bg-surface border border-brand/40 p-5 rounded-2xl hover:border-brand transition-colors shadow-plate group cursor-pointer text-left"

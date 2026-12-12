@@ -11,10 +11,10 @@ import {
   buildProgramFromStarter, type StarterProgram,
 } from '../utils/starterPrograms';
 import type { WorkoutTemplate } from '../types';
+import { findTodaysWorkout, localDateKey } from '../utils/exercises';
+import WorkoutDoneCard from '../components/WorkoutDoneCard';
 
-// Local calendar-day key (avoids UTC drift from toISOString).
-const dateKey = (date: Date): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const dateKey = localDateKey;
 
 // Monday-first display order mapped to JS getDay() (0 = Sunday).
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -43,6 +43,8 @@ const Plan: React.FC = () => {
   const todayTemplate: WorkoutTemplate | null = todayDay?.templateId
     ? templates.find(template => template.id === todayDay.templateId) ?? null
     : null;
+
+  const todaysWorkout = findTodaysWorkout(history);
 
   const handleApplyStarter = (starter: StarterProgram) => {
     if (catalogLoading || catalog.length === 0) {
@@ -125,7 +127,9 @@ const Plan: React.FC = () => {
       {program && (
         <section>
           <h2 className="font-display text-xl font-bold uppercase tracking-wide text-ink mb-4">Today</h2>
-          {todayTemplate ? (
+          {todaysWorkout ? (
+            <WorkoutDoneCard session={todaysWorkout} />
+          ) : todayTemplate ? (
             <button
               onClick={() => handleStartTemplate(todayTemplate)}
               className="press w-full flex items-center justify-between bg-brand hover:bg-brand-strong text-on-brand p-5 rounded-2xl transition-colors shadow-plate group cursor-pointer text-left"

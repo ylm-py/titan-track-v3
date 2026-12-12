@@ -82,7 +82,7 @@ const Routines: React.FC = () => {
 
   if (creating) {
     return (
-      <div className="h-full flex flex-col space-y-5">
+      <div className="flex flex-col space-y-5">
         <header className="flex items-center justify-between">
           <div>
             <h1 className="font-display text-3xl font-extrabold text-ink uppercase tracking-tight">{editingId ? 'Edit Routine' : 'New Routine'}</h1>
@@ -150,14 +150,14 @@ const Routines: React.FC = () => {
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto">
+        <div>
           <ExerciseBrowser onSelect={togglePick} selectedIds={picked.map(item => item.exerciseId)} />
         </div>
 
         <button
           onClick={handleSave}
           disabled={!name.trim() || picked.length === 0}
-          className="press w-full inline-flex items-center justify-center gap-2 bg-brand text-on-brand font-display font-bold uppercase tracking-wide py-3.5 rounded-xl hover:bg-brand-strong transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="press sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-4 z-20 shadow-plate w-full inline-flex items-center justify-center gap-2 bg-brand text-on-brand font-display font-bold uppercase tracking-wide py-3.5 rounded-xl hover:bg-brand-strong transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Check size={18} /> Save routine
         </button>
@@ -166,7 +166,7 @@ const Routines: React.FC = () => {
   }
 
   return (
-    <div className="h-full flex flex-col space-y-6 stagger">
+    <div className="flex flex-col space-y-6 stagger">
       <header className="flex items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-extrabold text-ink uppercase tracking-tight mb-2">Routines</h1>
@@ -180,7 +180,7 @@ const Routines: React.FC = () => {
         </button>
       </header>
 
-      <div className="flex-1 overflow-y-auto pb-4 space-y-3">
+      <div className="pb-4 space-y-3">
         {templates.length === 0 ? (
           <div className="text-center py-16 text-muted">
             <ClipboardList className="mx-auto mb-4 opacity-50" size={48} />

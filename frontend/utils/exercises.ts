@@ -97,6 +97,52 @@ export const addCatalogExerciseToSession = (session: WorkoutSession | null, exer
   };
 };
 
+// A set counts only when it was ticked with at least one rep. A set ticked at 0 reps
+// (older data) or marked as missed is not training volume and must not show as "last".
+export const isWorkingSet = (set: WorkoutSet): boolean => set.completed && set.reps > 0;
+
+// Local calendar-day key (avoids UTC drift from toISOString).
+export const localDateKey = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+export const findTodaysWorkout = (history: WorkoutSession[], now: Date = new Date()): WorkoutSession | null => {
+  const today = localDateKey(now);
+  return history.find(session => localDateKey(new Date(session.date)) === today) ?? null;
+};
+
+const freshSets = (count: number): WorkoutSet[] => Array.from({ length: Math.max(1, count) }, () => ({
+  id: `set_${createId()}`,
+  reps: 0,
+  weight: 0,
+  completed: false,
+}));
+
+// Moves an exercise up (-1) or down (+1) in the workout; no-op at either end.
+export const moveExerciseInSession = (session: WorkoutSession, loggedExerciseId: string, delta: -1 | 1): WorkoutSession => {
+  const index = session.exercises.findIndex(exercise => exercise.id === loggedExerciseId);
+  const target = index + delta;
+  if (index < 0 || target < 0 || target >= session.exercises.length) return session;
+  const exercises = [...session.exercises];
+  [exercises[index], exercises[target]] = [exercises[target], exercises[index]];
+  return { ...session, exercises };
+};
+
+// Swaps an exercise for another one in this workout only (the routine is untouched).
+// Keeps the position, the number of sets and the target; the sets start empty.
+export const replaceExerciseInSession = (session: WorkoutSession, loggedExerciseId: string, exercise: Exercise): WorkoutSession => {
+  if (session.exercises.some(logged => logged.exerciseId === exercise.id)) return session;
+  return {
+    ...session,
+    exercises: session.exercises.map(logged => (logged.id !== loggedExerciseId ? logged : {
+      ...logged,
+      exerciseId: exercise.id,
+      name: exercise.name,
+      muscleGroup: exercise.muscleGroup,
+      sets: freshSets(logged.sets.length),
+    })),
+  };
+};
+
 // Epley formula: a quick estimate of a one-rep max from a working set.
 export const estimateOneRepMax = (weight: number, reps: number): number =>
   weight > 0 && reps > 0 ? weight * (1 + reps / 30) : 0;
@@ -123,7 +169,7 @@ export const getExerciseStats = (
     for (const loggedExercise of session.exercises) {
       if (loggedExercise.exerciseId !== exerciseId) continue;
 
-      const completedSets = loggedExercise.sets.filter(set => set.completed);
+      const completedSets = loggedExercise.sets.filter(isWorkingSet);
       if (!stats.lastDate && completedSets.length > 0) {
         stats.lastSets = completedSets;
         stats.lastDate = session.date;
