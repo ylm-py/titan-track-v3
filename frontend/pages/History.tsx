@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Trash2, Edit2, Calendar, Clock, Dumbbell, Share2 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useExerciseCatalog } from '../context/ExerciseCatalogContext';
-import { getLoggedExerciseDetails } from '../utils/exercises';
+import { getLoggedExerciseDetails, isWorkingSet } from '../utils/exercises';
 import { shareWorkout } from '../services/share';
 import { WorkoutSession } from '../types';
 
@@ -41,7 +41,7 @@ const HistoryPage: React.FC = () => {
   };
 
   return (
-    <div className="h-full flex flex-col space-y-6 stagger">
+    <div className="flex flex-col space-y-6 stagger">
       {toast && (
         <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-ink text-canvas text-sm font-medium px-4 py-2.5 rounded-xl shadow-plate animate-pop-in">
           {toast}
@@ -52,7 +52,7 @@ const HistoryPage: React.FC = () => {
         <p className="text-muted text-sm">Review, edit, or delete your past sessions.</p>
       </header>
 
-      <div className="flex-1 overflow-y-auto pb-4 space-y-4">
+      <div className="pb-4 space-y-4">
         {history.length === 0 ? (
           <div className="text-center py-12 text-muted">
             <Dumbbell className="mx-auto mb-4 opacity-50" size={48} />
@@ -103,7 +103,7 @@ const HistoryPage: React.FC = () => {
               <div className="space-y-2 mt-4 pt-4 border-t border-line">
                 {session.exercises.map(ex => {
                   const exDetails = getLoggedExerciseDetails(ex, exercises);
-                  const completedSets = ex.sets.filter(s => s.completed).length;
+                  const completedSets = ex.sets.filter(isWorkingSet).length;
                   return (
                     <div key={ex.id} className="text-sm flex justify-between items-center">
                       <span className="text-muted font-medium">

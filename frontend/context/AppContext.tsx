@@ -3,7 +3,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import type { AppState, UserProfile, WorkoutSession, WorkoutSet, WorkoutTemplate, TemplateExercise, BodyweightEntry, Exercise, Program } from '../types';
 import { loadState, saveStateLocal, syncStateRemote } from '../services/storage';
-import { addCatalogExerciseToSession, buildSessionFromTemplate, templateFromSession } from '../utils/exercises';
+import { addCatalogExerciseToSession, buildSessionFromTemplate, moveExerciseInSession, replaceExerciseInSession, templateFromSession } from '../utils/exercises';
 import { createEmptyProgram } from '../utils/starterPrograms';
 import {
   auth,
@@ -73,6 +73,8 @@ interface AppContextType extends AppState {
   addSet: (exerciseId: string) => void;
   removeSet: (exerciseId: string, setId: string) => void;
   removeExercise: (exerciseId: string) => void;
+  moveExercise: (exerciseId: string, delta: -1 | 1) => void;
+  replaceExercise: (exerciseId: string, exercise: Exercise) => void;
   finishWorkout: () => void;
   cancelWorkout: () => void;
   deleteWorkoutFromHistory: (sessionId: string) => void;
@@ -430,6 +432,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   }, []);
 
+  const moveExercise = useCallback((exerciseId: string, delta: -1 | 1) => {
+    setState(prev => (prev.activeWorkout
+      ? { ...prev, activeWorkout: moveExerciseInSession(prev.activeWorkout, exerciseId, delta) }
+      : prev));
+  }, []);
+
+  const replaceExercise = useCallback((exerciseId: string, exercise: Exercise) => {
+    setState(prev => (prev.activeWorkout
+      ? { ...prev, activeWorkout: replaceExerciseInSession(prev.activeWorkout, exerciseId, exercise) }
+      : prev));
+  }, []);
+
   const removeExercise = useCallback((exerciseId: string) => {
     setState(prev => {
       if (!prev.activeWorkout) return prev;
@@ -517,6 +531,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     addSet,
     removeSet,
     removeExercise,
+    moveExercise,
+    replaceExercise,
     finishWorkout,
     cancelWorkout,
     deleteWorkoutFromHistory,
@@ -552,6 +568,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     addSet,
     removeSet,
     removeExercise,
+    moveExercise,
+    replaceExercise,
     finishWorkout,
     cancelWorkout,
     deleteWorkoutFromHistory,
