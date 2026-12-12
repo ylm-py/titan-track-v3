@@ -8,6 +8,7 @@ Live: https://ylm-py.github.io/titan-track-v3/
 
 - Library of 5,600+ exercises, searchable by name, equipment, body part and target muscle
 - Routines and a workout logger with rest timer, PR detection and estimated 1RM
+- Per-exercise targets in routines (reps, rest, a note such as a starting weight), shown in the logger; the rest timer uses the exercise's rest
 - "How to do it" panel in the logger: start/end photos for about 300 common exercises, the steps, and a YouTube search link for every exercise
 - Plan page: install a starter program (PPL, Upper/Lower, Full Body, 5x5) and get a weekly schedule
 - Month calendar with logged days and streak
@@ -62,6 +63,7 @@ Tests:
 npm run test:import
 npm run test:catalog
 npm run test:photos
+npm run test:targets
 ```
 
 ## Roadmap

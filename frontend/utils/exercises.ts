@@ -1,4 +1,4 @@
-import type { Exercise, LoggedExercise, MuscleGroup, WorkoutSession, WorkoutSet, WorkoutTemplate } from '../types';
+import type { Exercise, ExerciseTarget, LoggedExercise, MuscleGroup, WorkoutSession, WorkoutSet, WorkoutTemplate } from '../types';
 
 const muscleGroupsByBodyPart: Record<string, MuscleGroup> = {
   chest: 'Chest', back: 'Back', 'upper legs': 'Legs', 'lower legs': 'Legs',
@@ -139,23 +139,60 @@ export const getExerciseStats = (
   return stats;
 };
 
+// Keeps only the target fields that are set, so no undefined value reaches Firestore.
+export const cleanTarget = (target: ExerciseTarget): ExerciseTarget => {
+  const clean: ExerciseTarget = {};
+  const reps = target.reps?.trim();
+  const note = target.note?.trim();
+  if (reps) clean.reps = reps;
+  if (typeof target.restSeconds === 'number' && Number.isFinite(target.restSeconds) && target.restSeconds > 0) {
+    clean.restSeconds = Math.round(target.restSeconds);
+  }
+  if (note) clean.note = note;
+  return clean;
+};
+
+const hasTarget = (target: ExerciseTarget): boolean => Object.keys(target).length > 0;
+
+export const formatRest = (seconds: number): string => {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  if (minutes === 0) return `${rest}s`;
+  return rest === 0 ? `${minutes} min` : `${minutes}:${String(rest).padStart(2, '0')}`;
+};
+
+// "4 × 5–7 · rest 3 min · start 40–50 kg"; empty when there is no target to show.
+export const formatTarget = (sets: number, target: ExerciseTarget | undefined): string => {
+  const clean = cleanTarget(target ?? {});
+  if (!hasTarget(clean)) return '';
+  return [
+    clean.reps ? `${sets} × ${clean.reps}` : `${sets} sets`,
+    clean.restSeconds ? `rest ${formatRest(clean.restSeconds)}` : '',
+    clean.note ?? '',
+  ].filter(Boolean).join(' · ');
+};
+
 export const buildSessionFromTemplate = (template: WorkoutTemplate): WorkoutSession => ({
   id: `ws_${createId()}`,
   date: new Date().toISOString(),
   name: template.name,
   durationMinutes: 0,
-  exercises: template.exercises.map(templateExercise => ({
-    id: `le_${createId()}`,
-    exerciseId: templateExercise.exerciseId,
-    name: templateExercise.name,
-    muscleGroup: templateExercise.muscleGroup,
-    sets: Array.from({ length: Math.max(1, templateExercise.targetSets) }, () => ({
-      id: `set_${createId()}`,
-      reps: 0,
-      weight: 0,
-      completed: false,
-    })),
-  })),
+  exercises: template.exercises.map(templateExercise => {
+    const target = cleanTarget(templateExercise);
+    return {
+      id: `le_${createId()}`,
+      exerciseId: templateExercise.exerciseId,
+      name: templateExercise.name,
+      muscleGroup: templateExercise.muscleGroup,
+      sets: Array.from({ length: Math.max(1, templateExercise.targetSets) }, () => ({
+        id: `set_${createId()}`,
+        reps: 0,
+        weight: 0,
+        completed: false,
+      })),
+      ...(hasTarget(target) ? { target } : {}),
+    };
+  }),
 });
 
 export const templateFromSession = (
@@ -173,6 +210,7 @@ export const templateFromSession = (
       name: details.name,
       muscleGroup: details.muscleGroup,
       targetSets: Math.max(1, loggedExercise.sets.length),
+      ...cleanTarget(loggedExercise.target ?? {}),
     };
   }),
 });

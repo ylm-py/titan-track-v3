@@ -20,12 +20,21 @@ export interface WorkoutSet {
   completed: boolean;
 }
 
+// Coaching targets for one exercise in a routine. Every field is optional and left out
+// when empty (Firestore rejects undefined values).
+export interface ExerciseTarget {
+  reps?: string; // free text: "5–7", "10 each leg"
+  restSeconds?: number;
+  note?: string; // e.g. "start 40–50 kg"
+}
+
 export interface LoggedExercise {
   id: string;
   exerciseId: string;
   name?: string;
   muscleGroup?: MuscleGroup;
   sets: WorkoutSet[];
+  target?: ExerciseTarget;
 }
 
 export interface WorkoutSession {
@@ -46,7 +55,7 @@ export interface UserProfile {
   preferredWorkoutTime?: string; // HH:mm
 }
 
-export interface TemplateExercise {
+export interface TemplateExercise extends ExerciseTarget {
   exerciseId: string;
   name: string;
   muscleGroup?: MuscleGroup;
