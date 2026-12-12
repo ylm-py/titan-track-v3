@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Check, X, Trash2, ChevronLeft, Save, Trophy, ClipboardList } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useExerciseCatalog } from '../context/ExerciseCatalogContext';
-import { getLoggedExerciseDetails, getExerciseStats, estimateOneRepMax } from '../utils/exercises';
+import { getLoggedExerciseDetails, getExerciseStats, estimateOneRepMax, formatTarget } from '../utils/exercises';
 import { showReminderNow } from '../services/notifications';
 import ExerciseBrowser from '../components/ExerciseBrowser';
 import RestTimer from '../components/RestTimer';
@@ -59,6 +59,9 @@ const WorkoutLogger: React.FC = () => {
   const [elapsedTime, setElapsedTime] = useState(0);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [restTotal, setRestTotal] = useState(readDefaultRest);
+  // Length of the rest running now: the exercise's own target, or the default above.
+  const [currentRestTotal, setCurrentRestTotal] = useState(restTotal);
+  const restIsExerciseTarget = useRef(false);
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
   const [restRemaining, setRestRemaining] = useState(0);
   const restNotifiedRef = useRef(false);
@@ -84,14 +87,20 @@ const WorkoutLogger: React.FC = () => {
     return () => clearInterval(interval);
   }, [restEndsAt]);
 
-  const startRest = () => {
+  const startRest = (targetSeconds?: number) => {
+    const seconds = targetSeconds ?? restTotal;
+    restIsExerciseTarget.current = targetSeconds !== undefined;
     restNotifiedRef.current = false;
-    setRestEndsAt(Date.now() + restTotal * 1000);
-    setRestRemaining(restTotal);
+    setCurrentRestTotal(seconds);
+    setRestEndsAt(Date.now() + seconds * 1000);
+    setRestRemaining(seconds);
   };
 
   const adjustRest = (deltaSeconds: number) => {
     setRestEndsAt(prev => (prev ?? Date.now()) + deltaSeconds * 1000);
+    setCurrentRestTotal(prev => Math.max(15, prev + deltaSeconds));
+    // A routine's per-exercise rest is a one-off; only adjusting the default rest is remembered.
+    if (restIsExerciseTarget.current) return;
     setRestTotal(prev => {
       const next = Math.max(15, prev + deltaSeconds);
       try {
@@ -170,11 +179,11 @@ const WorkoutLogger: React.FC = () => {
     saveActiveAsTemplate(name);
   };
 
-  const handleToggleSet = (exerciseId: string, set: WorkoutSet) => {
+  const handleToggleSet = (exerciseId: string, set: WorkoutSet, restSeconds?: number) => {
     const nowCompleted = !set.completed;
     updateSet(exerciseId, set.id, { completed: nowCompleted });
     if (nowCompleted && !activeWorkout?.isEditingPast) {
-      startRest();
+      startRest(restSeconds);
     }
   };
 
@@ -280,6 +289,13 @@ const WorkoutLogger: React.FC = () => {
                   </div>
                 </div>
 
+                {formatTarget(loggedEx.sets.length, loggedEx.target) && (
+                  <div className="px-4 py-2 text-sm text-ink border-b border-line bg-brand/5">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-brand mr-2">Target</span>
+                    {formatTarget(loggedEx.sets.length, loggedEx.target)}
+                  </div>
+                )}
+
                 <ExerciseGuide
                   exerciseId={loggedEx.exerciseId}
                   name={exerciseDetails.name}
@@ -354,7 +370,7 @@ const WorkoutLogger: React.FC = () => {
                             </span>
                           )}
                           <button
-                            onClick={() => handleToggleSet(loggedEx.id, set)}
+                            onClick={() => handleToggleSet(loggedEx.id, set, loggedEx.target?.restSeconds)}
                             className={`w-10 h-10 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
                               set.completed 
                                 ? 'bg-ok text-white shadow-plate' 
@@ -409,7 +425,7 @@ const WorkoutLogger: React.FC = () => {
       </div>
 
       {restEndsAt !== null && restRemaining > 0 && (
-        <RestTimer remaining={restRemaining} total={restTotal} onAdjust={adjustRest} onSkip={skipRest} />
+        <RestTimer remaining={restRemaining} total={currentRestTotal} onAdjust={adjustRest} onSkip={skipRest} />
       )}
     </div>
   );

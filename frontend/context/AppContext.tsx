@@ -61,6 +61,7 @@ interface AppContextType extends AppState {
   saveActiveAsTemplate: (name: string) => void;
   createTemplate: (name: string, exercises: TemplateExercise[]) => void;
   renameTemplate: (templateId: string, name: string) => void;
+  updateTemplate: (templateId: string, name: string, exercises: TemplateExercise[]) => void;
   deleteTemplate: (templateId: string) => void;
   applyProgram: (program: Program, templates: WorkoutTemplate[]) => void;
   assignProgramDay: (weekday: number, templateId: string | null) => void;
@@ -294,6 +295,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }));
   }, []);
 
+  // Replaces a routine's name and exercises but keeps its ID, so plan days that use it stay assigned.
+  const updateTemplate = useCallback((templateId: string, name: string, exercises: TemplateExercise[]) => {
+    const trimmed = name.trim();
+    if (!trimmed || exercises.length === 0) return;
+    setState(prev => ({
+      ...prev,
+      templates: prev.templates.map(template =>
+        template.id === templateId ? { ...template, name: trimmed, exercises } : template,
+      ),
+      program: prev.program && {
+        ...prev.program,
+        days: prev.program.days.map(day => (day.templateId === templateId ? { ...day, label: trimmed } : day)),
+      },
+    }));
+  }, []);
+
   const applyProgram = useCallback((program: Program, templates: WorkoutTemplate[]) => {
     setState(prev => ({ ...prev, templates: [...templates, ...prev.templates], program }));
   }, []);
@@ -488,6 +505,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     saveActiveAsTemplate,
     createTemplate,
     renameTemplate,
+    updateTemplate,
     deleteTemplate,
     applyProgram,
     assignProgramDay,
@@ -522,6 +540,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     saveActiveAsTemplate,
     createTemplate,
     renameTemplate,
+    updateTemplate,
     deleteTemplate,
     applyProgram,
     assignProgramDay,
