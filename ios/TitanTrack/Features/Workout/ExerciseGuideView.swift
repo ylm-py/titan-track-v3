@@ -9,7 +9,7 @@ struct ExerciseGuideView: View {
     @State private var isExpanded = false
 
     var body: some View {
-        DisclosureGroup("How to do it", isExpanded: $isExpanded) {
+        DisclosureGroup(isExpanded: $isExpanded) {
             VStack(alignment: .leading, spacing: Theme.smallSpacing) {
                 let photos = ExercisePhotos.urls(for: exerciseID)
                 if photos.isEmpty == false {
@@ -22,18 +22,24 @@ struct ExerciseGuideView: View {
                 let steps = catalog.exercise(withID: exerciseID)?.steps ?? []
                 ForEach(steps.enumerated(), id: \.offset) { index, step in
                     Text("\(index + 1). \(step)")
-                        .font(.footnote)
+                        .font(AppFont.body(14, relativeTo: .footnote))
+                        .foregroundStyle(Color.muted)
                 }
                 if let video = ExercisePhotos.videoSearchURL(for: name) {
                     Link(destination: video) {
                         Label("Watch a form video", systemImage: "play.rectangle")
                     }
-                    .font(.footnote)
+                    .font(AppFont.body(14, .semibold, relativeTo: .footnote))
+                    .foregroundStyle(Color.brand)
                 }
             }
             .padding(.top, Theme.smallSpacing)
+        } label: {
+            Label("How to do it", systemImage: "photo.on.rectangle")
+                .font(AppFont.body(14, .semibold, relativeTo: .subheadline))
+                .foregroundStyle(Color.muted)
         }
-        .font(.subheadline)
+        .tint(Color.muted)
         .task(id: isExpanded) {
             if isExpanded { await catalog.loadIfNeeded() }
         }

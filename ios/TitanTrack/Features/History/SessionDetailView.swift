@@ -13,16 +13,28 @@ struct SessionDetailView: View {
         if let session = store.state.history.first(where: { $0.id == sessionID }) {
             List {
                 Section {
-                    HistoryRow(session: session)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(session.startDate.formatted(.dateTime.weekday(.wide).day().month().hour().minute()))
+                        Text("\(session.workingSetCount) working sets · \(session.durationMinutes) min · \(WeightFormat.kilograms(session.volume))")
+                    }
+                    .font(AppFont.body(15, relativeTo: .subheadline))
+                    .foregroundStyle(Color.muted)
                 }
+                .listRowBackground(Color.surface)
                 ForEach(session.exercises) { exercise in
-                    Section(exercise.displayName) {
+                    Section {
                         ForEach(exercise.sets.enumerated(), id: \.element.id) { index, set in
                             PastSetRow(number: index + 1, set: set)
                         }
+                    } header: {
+                        Text(exercise.displayName.uppercased())
+                            .font(AppFont.display(17, .bold, relativeTo: .headline))
+                            .foregroundStyle(Color.brand)
                     }
+                    .listRowBackground(Color.surface)
                 }
             }
+            .appBackground()
             .navigationTitle(session.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

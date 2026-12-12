@@ -1,14 +1,20 @@
 import SwiftUI
 
-/// One set: weight, reps and the tick button.
+/// One set: weight, reps and the tick button, tinted green when done and red when
+/// missed, like the website.
 ///
 /// Ticking with reps marks it done and starts the rest. Ticking at 0 reps marks it
-/// missed (red cross): it stays in the log but never counts. Tap again to undo.
+/// missed: it stays in the log but never counts. Tap again to undo.
 struct SetRow: View {
+    static let numberWidth = 34.0
+    static let buttonSize = 44.0
+
     let number: Int
     let set: WorkoutSet
+    let canDelete: Bool
     var focusedField: FocusState<SetField?>.Binding
     let onToggle: () -> Void
+    let onDelete: () -> Void
     let onEdit: (Int, Double) -> Void
 
     @State private var weight: Double
@@ -17,44 +23,59 @@ struct SetRow: View {
     init(
         number: Int,
         set: WorkoutSet,
+        canDelete: Bool,
         focusedField: FocusState<SetField?>.Binding,
         onToggle: @escaping () -> Void,
+        onDelete: @escaping () -> Void,
         onEdit: @escaping (Int, Double) -> Void
     ) {
         self.number = number
         self.set = set
+        self.canDelete = canDelete
         self.focusedField = focusedField
         self.onToggle = onToggle
+        self.onDelete = onDelete
         self.onEdit = onEdit
         _weight = State(initialValue: set.weight)
         _reps = State(initialValue: set.reps)
     }
 
     var body: some View {
-        HStack(spacing: Theme.spacing) {
-            Text("\(number)")
-                .font(.headline)
-                .foregroundStyle(.secondary)
-                .frame(minWidth: 24)
-            LabeledField(unit: "kg") {
-                TextField("Weight", value: $weight, format: .number)
-                    .keyboardType(.decimalPad)
-                    .focused(focusedField, equals: .weight(set.id))
+        HStack(spacing: 12) {
+            Menu {
+                Button("Delete set \(number)", systemImage: "trash", role: .destructive, action: onDelete)
+                    .disabled(canDelete == false)
+            } label: {
+                Text("\(number)")
+                    .font(AppFont.body(16, .medium))
+                    .foregroundStyle(Color.muted)
+                    .frame(width: Self.numberWidth, height: Self.buttonSize)
             }
-            LabeledField(unit: "reps") {
-                TextField("Reps", value: $reps, format: .number)
-                    .keyboardType(.numberPad)
-                    .focused(focusedField, equals: .reps(set.id))
-            }
-            Button(toggleLabel, systemImage: symbol, action: onToggle)
+            .accessibilityLabel("Set \(number) options")
+
+            DecimalField(title: "Weight for set \(number)", value: $weight)
+                .focused(focusedField, equals: .weight(set.id))
+            NumberField(title: "Reps for set \(number)", value: $reps)
+                .focused(focusedField, equals: .reps(set.id))
+
+            Button(toggleLabel, systemImage: set.isMissed ? "xmark" : "checkmark", action: onToggle)
                 .labelStyle(.iconOnly)
-                .font(.title)
-                .foregroundStyle(tint)
-                .frame(minWidth: 44, minHeight: 44)
-                .buttonStyle(.plain)
-                .contentTransition(.symbolEffect(.replace))
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(set.completed || set.isMissed ? Color.white : Color.muted)
+                .frame(width: Self.buttonSize, height: Self.buttonSize)
+                .background(toggleFill, in: .rect(cornerRadius: 6))
+                .overlay {
+                    if set.completed == false && set.isMissed == false {
+                        RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line, lineWidth: 1)
+                    }
+                }
+                .sensoryFeedback(.impact(weight: .light), trigger: set.completed)
         }
-        .opacity(set.isMissed ? 0.6 : 1)
+        .padding(Theme.smallSpacing)
+        .background(rowFill, in: .rect(cornerRadius: Theme.smallCornerRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: Theme.smallCornerRadius).strokeBorder(rowBorder, lineWidth: 1)
+        }
         .onChange(of: weight) { commit() }
         .onChange(of: reps) { commit() }
         .onChange(of: set) { _, newValue in
@@ -69,12 +90,16 @@ struct SetRow: View {
         onEdit(max(0, reps), max(0, weight))
     }
 
-    private var symbol: String {
-        if set.completed { "checkmark.circle.fill" } else if set.isMissed { "xmark.circle.fill" } else { "circle" }
+    private var rowFill: Color {
+        if set.completed { .ok.opacity(0.1) } else if set.isMissed { .danger.opacity(0.1) } else { .canvas }
     }
 
-    private var tint: Color {
-        if set.completed { .green } else if set.isMissed { .red } else { .secondary }
+    private var rowBorder: Color {
+        if set.completed { .ok.opacity(0.3) } else if set.isMissed { .danger.opacity(0.3) } else { .clear }
+    }
+
+    private var toggleFill: Color {
+        if set.completed { .ok } else if set.isMissed { .danger.opacity(0.8) } else { .surface }
     }
 
     private var toggleLabel: String {

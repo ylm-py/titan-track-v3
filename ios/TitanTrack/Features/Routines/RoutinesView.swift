@@ -1,39 +1,40 @@
 import SwiftUI
 
-/// All routines, with their targets and a way to start one.
+/// Saved routines as website cards: targets, edit, delete and Start routine.
 struct RoutinesView: View {
     @Environment(StateStore.self) private var store
-    @State private var path: [String] = []
+    @Environment(WorkoutController.self) private var workout
+    @Environment(Navigator.self) private var navigator
+    @State private var editing: WorkoutTemplate?
     @State private var pendingDeletion: WorkoutTemplate?
 
     var body: some View {
-        NavigationStack(path: $path) {
-            List {
-                ForEach(store.state.templates) { template in
-                    NavigationLink(value: template.id) {
-                        RoutineRow(template: template)
-                    }
-                    .swipeActions {
-                        Button("Delete", systemImage: "trash", role: .destructive) {
-                            pendingDeletion = template
+        NavigationStack {
+            TopBarScreen {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        HStack(alignment: .top) {
+                            PageHeader(title: "Routines", subtitle: "Your saved workouts, ready to run.")
+                            Button("New", systemImage: "plus", action: createRoutine)
+                                .buttonStyle(.brand)
+                        }
+                        if store.state.templates.isEmpty {
+                            EmptyCard(systemImage: "list.bullet.clipboard", title: "No routines yet", message: "Save a go-to workout once and start it in a tap.")
+                        }
+                        ForEach(store.state.templates) { template in
+                            RoutineCard(
+                                template: template,
+                                canStart: store.state.activeWorkout == nil,
+                                onStart: { start(template) },
+                                onEdit: { editing = template },
+                                onDelete: { pendingDeletion = template }
+                            )
                         }
                     }
+                    .padding(Theme.spacing)
                 }
             }
-            .overlay {
-                if store.state.templates.isEmpty {
-                    ContentUnavailableView("No routines", systemImage: "list.bullet.clipboard", description: Text("Create one with the + button."))
-                }
-            }
-            .navigationTitle("Routines")
-            .navigationDestination(for: String.self) { id in
-                RoutineDetailView(templateID: id)
-            }
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("New routine", systemImage: "plus", action: createRoutine)
-                }
-            }
+            .sheet(item: $editing, content: RoutineEditorView.init)
             .confirmationDialog(
                 "Delete \(pendingDeletion?.name ?? "routine")?",
                 isPresented: isConfirmingDeletion,
@@ -50,10 +51,13 @@ struct RoutinesView: View {
         Binding { pendingDeletion != nil } set: { if $0 == false { pendingDeletion = nil } }
     }
 
+    private func start(_ template: WorkoutTemplate) {
+        workout.start(template)
+        navigator.openWorkout()
+    }
+
     private func createRoutine() {
-        let template = WorkoutTemplate(name: "New routine")
-        store.update { $0.templates.insert(template, at: 0) }
-        path.append(template.id)
+        editing = WorkoutTemplate(name: "")
     }
 
     private func deletePending() {

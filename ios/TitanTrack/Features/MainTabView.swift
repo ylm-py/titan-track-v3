@@ -8,7 +8,7 @@ struct MainTabView: View {
     var body: some View {
         @Bindable var navigator = navigator
         TabView(selection: $navigator.selectedTab) {
-            Tab("Today", systemImage: "flame", value: AppTab.today) {
+            Tab("Home", systemImage: "house", value: AppTab.today) {
                 TodayView()
             }
             Tab("Plan", systemImage: "calendar", value: AppTab.plan) {
@@ -28,6 +28,7 @@ struct MainTabView: View {
             ActiveWorkoutAccessory()
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .tint(Color.brand)
         .fullScreenCover(isPresented: $navigator.isWorkoutPresented) {
             WorkoutView()
         }

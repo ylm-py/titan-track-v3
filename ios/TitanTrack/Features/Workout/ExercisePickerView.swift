@@ -15,7 +15,9 @@ struct ExercisePickerView: View {
                     ExercisePickerRow(exercise: exercise)
                 }
                 .buttonStyle(.plain)
+                .listRowBackground(Color.surface)
             }
+            .appBackground()
             .overlay {
                 if catalog.isLoading && catalog.exercises.isEmpty {
                     ProgressView("Loading exercises")

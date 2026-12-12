@@ -18,7 +18,7 @@ struct WorkoutActivityControls: View {
                 Button(intent: SkipRestIntent()) {
                     Label("Skip rest", systemImage: "forward.end.fill")
                 }
-                .tint(.orange)
+                .tint(Color.brand)
             }
             Button(intent: TogglePauseIntent()) {
                 Label(state.isPaused ? "Resume" : "Pause", systemImage: state.isPaused ? "play.fill" : "pause.fill")

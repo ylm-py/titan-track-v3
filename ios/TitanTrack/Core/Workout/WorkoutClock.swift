@@ -51,6 +51,26 @@ nonisolated struct WorkoutClock: Codable, Equatable, Sendable {
         restTotalSeconds += seconds
     }
 
+    /// Adds or removes rest time. Removing more than is left ends the rest.
+    mutating func adjustRest(by seconds: Int, at now: Date) {
+        guard seconds < 0 else {
+            addRest(seconds: seconds, at: now)
+            return
+        }
+        if let remaining = pausedRestRemaining {
+            let left = remaining + TimeInterval(seconds)
+            if left <= 0 { clearRest() } else { pausedRestRemaining = left }
+        } else if let restEndsAt {
+            let ends = restEndsAt.addingTimeInterval(TimeInterval(seconds))
+            if ends <= now { clearRest() } else { self.restEndsAt = ends }
+        } else {
+            return
+        }
+        if restTotalSeconds > 0 {
+            restTotalSeconds = max(1, restTotalSeconds + seconds)
+        }
+    }
+
     mutating func clearRest() {
         restEndsAt = nil
         pausedRestRemaining = nil

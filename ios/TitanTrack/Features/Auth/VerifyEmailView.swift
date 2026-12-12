@@ -16,10 +16,12 @@ struct VerifyEmailView: View {
             }
         } actions: {
             Button("I verified my email", action: checkAgain)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.brand)
             Button("Send the email again", action: resend)
             Button("Sign out", role: .destructive, action: signOut)
         }
+        .tint(Color.brand)
+        .appBackground()
     }
 
     private func checkAgain() {

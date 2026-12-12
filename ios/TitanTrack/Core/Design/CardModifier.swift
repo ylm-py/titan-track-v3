@@ -1,17 +1,27 @@
 import SwiftUI
 
-/// The rounded panel used for cards on the Today screen.
+/// The website's card: surface fill, hairline border, rounded-2xl and the soft
+/// "plate" shadow.
 struct CardModifier: ViewModifier {
+    var fill: Color = .surface
+    var border: Color = .line
+    var padding: Double = 20
+
     func body(content: Content) -> some View {
         content
-            .padding(Theme.spacing)
+            .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.background.secondary, in: .rect(cornerRadius: Theme.cornerRadius))
+            .background(fill, in: .rect(cornerRadius: Theme.cornerRadius))
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.cornerRadius)
+                    .strokeBorder(border, lineWidth: 1)
+            }
+            .shadow(color: .ink.opacity(0.12), radius: 16, y: 12)
     }
 }
 
 extension View {
-    func card() -> some View {
-        modifier(CardModifier())
+    func card(fill: Color = .surface, border: Color = .line, padding: Double = 20) -> some View {
+        modifier(CardModifier(fill: fill, border: border, padding: padding))
     }
 }

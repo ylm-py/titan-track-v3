@@ -1,27 +1,24 @@
 import SwiftUI
 
 struct RestDayCard: View {
-    @Environment(Navigator.self) private var navigator
-    let hasPlan: Bool
+    let onOpen: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.smallSpacing) {
-            Label("Rest day", systemImage: "bed.double")
-                .font(.subheadline.bold())
-                .foregroundStyle(.secondary)
-            Text(hasPlan ? "Recover today" : "No weekly plan yet")
-                .font(.title2.bold())
-            Text(hasPlan ? "Muscles grow between sessions. Hit your calories and protein." : "Set up your week so Today knows what to train.")
-                .foregroundStyle(.secondary)
-            if hasPlan == false {
-                Button("Open plan", systemImage: "calendar", action: openPlan)
-                    .buttonStyle(.bordered)
+        Button(action: onOpen) {
+            HStack(spacing: Theme.spacing) {
+                IconTile(systemImage: "moon", tint: .cool)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("REST DAY")
+                        .font(AppFont.display(22, .bold))
+                        .foregroundStyle(Color.ink)
+                    Text("No session scheduled today. Recover and refuel.")
+                        .font(AppFont.body(14, relativeTo: .subheadline))
+                        .foregroundStyle(Color.muted)
+                }
+                Spacer(minLength: 0)
             }
+            .card()
         }
-        .card()
-    }
-
-    private func openPlan() {
-        navigator.selectedTab = .plan
+        .buttonStyle(.press)
     }
 }

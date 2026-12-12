@@ -6,8 +6,9 @@ struct TemplateExerciseEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.smallSpacing) {
-            Text(exercise.name)
-                .font(.headline)
+            Text(exercise.name.uppercased())
+                .font(AppFont.display(18, .bold, relativeTo: .headline))
+                .foregroundStyle(Color.brand)
             Stepper("^[\(exercise.targetSets) set](inflect: true)", value: $exercise.targetSets, in: 1...10)
             TextField("Reps, e.g. 6–8", text: $exercise.reps.orEmpty)
             Picker("Rest", selection: $exercise.restSeconds) {
