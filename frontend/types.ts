@@ -18,6 +18,7 @@ export interface WorkoutSet {
   reps: number;
   weight: number;
   completed: boolean;
+  missed?: boolean; // ticked with 0 reps: the lifter tried and couldn't do it; not counted
 }
 
 // Coaching targets for one exercise in a routine. Every field is optional and left out

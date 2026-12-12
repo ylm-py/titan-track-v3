@@ -30,7 +30,8 @@ const isWorkoutSet = (value: unknown): boolean =>
   && typeof value.id === 'string'
   && typeof value.reps === 'number'
   && typeof value.weight === 'number'
-  && typeof value.completed === 'boolean';
+  && typeof value.completed === 'boolean'
+  && (value.missed === undefined || typeof value.missed === 'boolean');
 
 const isLoggedExercise = (value: unknown): boolean =>
   isRecord(value)

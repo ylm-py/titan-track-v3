@@ -11,6 +11,7 @@
     "test:catalog": "node --experimental-strip-types --test scripts/exerciseCatalog.test.mjs",
     "test:photos": "node --test scripts/buildExercisePhotos.test.mjs",
     "test:targets": "node --experimental-strip-types --test scripts/exerciseTargets.test.mjs",
+    "test:session": "node --experimental-strip-types --test scripts/workoutSession.test.mjs",
     "dev": "npm run dev --workspace frontend",
     "typecheck": "npm run typecheck --workspace frontend",
     "build": "npm run typecheck && npm run build --workspace frontend",
