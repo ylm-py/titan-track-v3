@@ -6,8 +6,10 @@
   ],
   "scripts": {
     "import:exercises": "node scripts/importExercises.mjs",
+    "build:photos": "node scripts/buildExercisePhotos.mjs",
     "test:import": "node --test scripts/importExercises.test.mjs",
     "test:catalog": "node --experimental-strip-types --test scripts/exerciseCatalog.test.mjs",
+    "test:photos": "node --test scripts/buildExercisePhotos.test.mjs",
     "dev": "npm run dev --workspace frontend",
     "typecheck": "npm run typecheck --workspace frontend",
     "build": "npm run typecheck && npm run build --workspace frontend",
