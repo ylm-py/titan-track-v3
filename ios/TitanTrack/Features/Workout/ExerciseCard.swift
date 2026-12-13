@@ -10,6 +10,7 @@ struct ExerciseCard: View {
     let onAction: (ExerciseAction) -> Void
 
     var body: some View {
+        let previous = WorkoutHistory.lastSets(for: exercise.exerciseId, in: store.state.history, excluding: store.state.activeWorkout?.id)
         VStack(spacing: 0) {
             ExerciseCardHeader(exercise: exercise, position: position, onAction: onAction)
             Divider().overlay(Color.line)
@@ -18,13 +19,13 @@ struct ExerciseCard: View {
                 TargetStrip(text: target)
                 Divider().overlay(Color.line)
             }
-            LastTimeStrip(sets: WorkoutHistory.lastSets(for: exercise.exerciseId, in: store.state.history, excluding: store.state.activeWorkout?.id))
+            LastTimeStrip(sets: previous)
             Divider().overlay(Color.line)
             ExerciseGuideView(exerciseID: exercise.exerciseId, name: exercise.displayName)
                 .padding(.horizontal, Theme.spacing)
                 .padding(.vertical, 10)
             Divider().overlay(Color.line)
-            SetGrid(exercise: exercise, focusedField: focusedField, onAction: onAction)
+            SetGrid(exercise: exercise, previous: previous, focusedField: focusedField, onAction: onAction)
                 .padding(Theme.spacing)
         }
         .background(Color.surface)

@@ -162,4 +162,33 @@ struct WorkoutSessionEditingTests {
         done.exercises[1].sets[1].completed = true
         #expect(done.currentExercise(preferring: calf.id)?.name == "sit-up")
     }
+
+    @Test func newWorkoutStartsWithLastTimesNumbers() {
+        let last = Fixtures.session(
+            on: .now.addingTimeInterval(-86_400 * 7),
+            sets: [
+                WorkoutSet(reps: 6, weight: 50, completed: true),
+                WorkoutSet(reps: 5, weight: 50, completed: true),
+                WorkoutSet(reps: 0, weight: 50, completed: true, missed: true),
+            ]
+        )
+
+        let session = WorkoutSession.from(Fixtures.upperA, history: [last])
+        let bench = session.exercises[0].sets
+
+        #expect(bench.count == 4)
+        #expect(bench.map(\.weight) == [50, 50, 50, 50])
+        #expect(bench.map(\.reps) == [6, 5, 5, 5])
+        #expect(bench.allSatisfy { $0.completed == false })
+        #expect(session.exercises[1].sets.allSatisfy { $0.weight == 0 && $0.reps == 0 })
+    }
+
+    @Test func aSetBeatsLastTimeWithMoreWeightOrMoreReps() {
+        let last = WorkoutSet(reps: 8, weight: 30)
+
+        #expect(WorkoutSet(reps: 6, weight: 32.5).beats(last))
+        #expect(WorkoutSet(reps: 9, weight: 30).beats(last))
+        #expect(WorkoutSet(reps: 8, weight: 30).beats(last) == false)
+        #expect(WorkoutSet(reps: 12, weight: 25).beats(last) == false)
+    }
 }

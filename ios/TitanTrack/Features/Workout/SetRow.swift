@@ -6,11 +6,13 @@ import SwiftUI
 /// Ticking with reps marks it done and starts the rest. Ticking at 0 reps marks it
 /// missed: it stays in the log but never counts. Tap again to undo.
 struct SetRow: View {
-    static let numberWidth = 34.0
+    static let numberWidth = 28.0
+    static let previousWidth = 58.0
     static let buttonSize = 44.0
 
     let number: Int
     let set: WorkoutSet
+    let previous: WorkoutSet?
     let canDelete: Bool
     var focusedField: FocusState<SetField?>.Binding
     let onToggle: () -> Void
@@ -23,6 +25,7 @@ struct SetRow: View {
     init(
         number: Int,
         set: WorkoutSet,
+        previous: WorkoutSet?,
         canDelete: Bool,
         focusedField: FocusState<SetField?>.Binding,
         onToggle: @escaping () -> Void,
@@ -31,6 +34,7 @@ struct SetRow: View {
     ) {
         self.number = number
         self.set = set
+        self.previous = previous
         self.canDelete = canDelete
         self.focusedField = focusedField
         self.onToggle = onToggle
@@ -41,7 +45,7 @@ struct SetRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Menu {
                 Button("Delete set \(number)", systemImage: "trash", role: .destructive, action: onDelete)
                     .disabled(canDelete == false)
@@ -52,6 +56,9 @@ struct SetRow: View {
                     .frame(width: Self.numberWidth, height: Self.buttonSize)
             }
             .accessibilityLabel("Set \(number) options")
+
+            PreviousSetText(previous: previous, current: set)
+                .frame(width: Self.previousWidth)
 
             DecimalField(title: "Weight for set \(number)", value: $weight)
                 .focused(focusedField, equals: .weight(set.id))

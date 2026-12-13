@@ -17,7 +17,7 @@ struct WorkoutView: View {
             if let session = store.state.activeWorkout {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
-                        Text("Couldn't do a set? Leave reps at 0 and tick it: it's marked missed and not counted.")
+                        Text("Sets start with last time's numbers: beat them. Couldn't do a set? Set reps to 0 and tick it: it's marked missed.")
                             .font(AppFont.body(13, relativeTo: .footnote))
                             .foregroundStyle(Color.faint)
                         if session.exercises.isEmpty {
@@ -115,8 +115,9 @@ struct WorkoutView: View {
 
     private func pick(_ exercise: Exercise, mode: ExercisePickerMode) {
         switch mode {
-        case .add: workout.update { $0.addExercise(exercise) }
-        case .replace(let id): workout.update(focusing: id) { $0.replaceExercise(id: id, with: exercise) }
+        case .add: workout.update { [history = store.state.history] in $0.addExercise(exercise, history: history) }
+        case .replace(let id):
+            workout.update(focusing: id) { [history = store.state.history] in $0.replaceExercise(id: id, with: exercise, history: history) }
         }
     }
 

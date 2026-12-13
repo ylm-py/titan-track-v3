@@ -3,6 +3,8 @@ import SwiftUI
 /// The SET / KG / REPS / ✓ grid with its rows and the dashed "Add set" button.
 struct SetGrid: View {
     let exercise: LoggedExercise
+    /// Last time's working sets, shown next to each set.
+    let previous: [WorkoutSet]
     var focusedField: FocusState<SetField?>.Binding
     let onAction: (ExerciseAction) -> Void
 
@@ -10,6 +12,7 @@ struct SetGrid: View {
         VStack(spacing: Theme.smallSpacing) {
             HStack(spacing: 12) {
                 Text("SET").frame(width: SetRow.numberWidth)
+                Text("LAST").frame(width: SetRow.previousWidth)
                 Text("KG").frame(maxWidth: .infinity)
                 Text("REPS").frame(maxWidth: .infinity)
                 Image(systemName: "checkmark").frame(width: SetRow.buttonSize)
@@ -24,6 +27,7 @@ struct SetGrid: View {
                 SetRow(
                     number: index + 1,
                     set: set,
+                    previous: previous.indices.contains(index) ? previous[index] : nil,
                     canDelete: exercise.sets.count > 1,
                     focusedField: focusedField,
                     onToggle: { onAction(.toggleSet(set.id)) },

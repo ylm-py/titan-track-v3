@@ -4,7 +4,9 @@ import Foundation
 /// so both apps behave the same way.
 nonisolated extension WorkoutSession {
     /// Builds a fresh workout from a routine, copying each exercise's targets.
-    static func from(_ template: WorkoutTemplate, startingAt start: Date = .now) -> WorkoutSession {
+    /// A new workout from a routine. Each set starts with the weight and reps of the
+    /// same set last time, so you only change what you beat.
+    static func from(_ template: WorkoutTemplate, startingAt start: Date = .now, history: [WorkoutSession] = []) -> WorkoutSession {
         WorkoutSession(
             date: ISODate.string(from: start),
             name: template.name,
@@ -14,7 +16,10 @@ nonisolated extension WorkoutSession {
                     exerciseId: exercise.exerciseId,
                     name: exercise.name,
                     muscleGroup: exercise.muscleGroup,
-                    sets: WorkoutSet.fresh(count: exercise.targetSets),
+                    sets: WorkoutSet.fresh(
+                        count: exercise.targetSets,
+                        copying: WorkoutHistory.lastSets(for: exercise.exerciseId, in: history)
+                    ),
                     target: target.isEmpty ? nil : target
                 )
             }
@@ -31,23 +36,27 @@ nonisolated extension WorkoutSession {
 
     /// Swaps an exercise for another one in this workout only; the routine is untouched.
     /// Keeps the position, the number of sets and the target. The sets start empty.
-    mutating func replaceExercise(id: LoggedExercise.ID, with exercise: Exercise) {
+    mutating func replaceExercise(id: LoggedExercise.ID, with exercise: Exercise, history: [WorkoutSession] = []) {
         guard exercises.contains(where: { $0.exerciseId == exercise.id }) == false,
               let index = exercises.firstIndex(where: { $0.id == id }) else { return }
         exercises[index].exerciseId = exercise.id
         exercises[index].name = exercise.name
         exercises[index].muscleGroup = exercise.muscleGroup
-        exercises[index].sets = WorkoutSet.fresh(count: exercises[index].sets.count)
+        exercises[index].sets = WorkoutSet.fresh(
+            count: exercises[index].sets.count,
+            copying: WorkoutHistory.lastSets(for: exercise.id, in: history)
+        )
     }
 
     /// Adds a catalog exercise at the end, unless it is already in the workout.
-    mutating func addExercise(_ exercise: Exercise) {
+    mutating func addExercise(_ exercise: Exercise, history: [WorkoutSession] = []) {
         guard exercises.contains(where: { $0.exerciseId == exercise.id }) == false else { return }
+        let previous = WorkoutHistory.lastSets(for: exercise.id, in: history)
         exercises.append(LoggedExercise(
             exerciseId: exercise.id,
             name: exercise.name,
             muscleGroup: exercise.muscleGroup,
-            sets: WorkoutSet.fresh(count: 1)
+            sets: WorkoutSet.fresh(count: max(1, previous.count), copying: previous)
         ))
     }
 
