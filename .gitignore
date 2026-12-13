@@ -17,3 +17,10 @@ node_modules
 
 # Installed agent skills (local tooling, not app code). Reproducible from skills-lock.json.
 /.agents/
+
+# iOS app
+/ios/.build/
+/ios/TitanTrack/GoogleService-Info.plist
+xcuserdata/
+*.xcuserstate
+DerivedData/
