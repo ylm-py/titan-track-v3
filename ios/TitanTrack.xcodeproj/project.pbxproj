@@ -68,10 +68,32 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A30000000000000000000001 /* TitanTrack */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A70000000000000000000001 /* Exceptions for "TitanTrack" folder in "TitanTrack" target */, ); path = TitanTrack; sourceTree = "<group>"; };
-		A30000000000000000000002 /* TitanTrackWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A70000000000000000000002 /* Exceptions for "TitanTrackWidgets" folder in "TitanTrackWidgetsExtension" target */, ); path = TitanTrackWidgets; sourceTree = "<group>"; };
-		A30000000000000000000003 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
-		A30000000000000000000004 /* TitanTrackTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = TitanTrackTests; sourceTree = "<group>"; };
+		A30000000000000000000001 /* TitanTrack */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A70000000000000000000001 /* Exceptions for "TitanTrack" folder in "TitanTrack" target */,
+			);
+			path = TitanTrack;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000002 /* TitanTrackWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A70000000000000000000002 /* Exceptions for "TitanTrackWidgets" folder in "TitanTrackWidgetsExtension" target */,
+			);
+			path = TitanTrackWidgets;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000003 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000004 /* TitanTrackTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TitanTrackTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */

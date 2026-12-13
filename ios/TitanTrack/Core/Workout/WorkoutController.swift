@@ -31,7 +31,7 @@ final class WorkoutController {
     // MARK: Starting and ending
 
     func start(_ template: WorkoutTemplate) {
-        begin(WorkoutSession.from(template))
+        begin(WorkoutSession.from(template, history: store.state.history))
     }
 
     func startEmpty() {
