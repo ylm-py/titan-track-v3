@@ -142,4 +142,24 @@ struct WorkoutSessionEditingTests {
         #expect(finished.durationMinutes == 69)
         #expect(finished.isEditingPast == nil)
     }
+
+    @Test func currentExerciseFollowsTheOneBeingTrained() {
+        let session = WorkoutSession(
+            date: ISODate.string(from: .now),
+            name: "Lower A",
+            exercises: [
+                LoggedExercise(exerciseId: "a", name: "squat", muscleGroup: "Legs", sets: [WorkoutSet(), WorkoutSet()]),
+                LoggedExercise(exerciseId: "b", name: "calf raise", muscleGroup: "Legs", sets: [WorkoutSet(completed: true), WorkoutSet()]),
+                LoggedExercise(exerciseId: "c", name: "sit-up", muscleGroup: "Core", sets: [WorkoutSet()]),
+            ]
+        )
+        let calf = session.exercises[1]
+
+        #expect(session.currentExercise?.name == "squat")
+        #expect(session.currentExercise(preferring: calf.id)?.name == "calf raise")
+
+        var done = session
+        done.exercises[1].sets[1].completed = true
+        #expect(done.currentExercise(preferring: calf.id)?.name == "sit-up")
+    }
 }

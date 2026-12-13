@@ -111,8 +111,20 @@ nonisolated extension WorkoutSession {
 
     /// The first exercise that still has a set to do, or the last one when all are done.
     var currentExercise: LoggedExercise? {
-        exercises.first { exercise in exercise.sets.contains { $0.completed == false && $0.isMissed == false } }
-            ?? exercises.last
+        currentExercise(preferring: nil)
+    }
+
+    /// The exercise being worked on: the preferred one while it has open sets, else
+    /// the next one after it with open sets, else the first one with open sets.
+    func currentExercise(preferring id: LoggedExercise.ID?) -> LoggedExercise? {
+        let isOpen: (LoggedExercise) -> Bool = { exercise in
+            exercise.sets.contains { $0.completed == false && $0.isMissed == false }
+        }
+        if let id, let index = exercises.firstIndex(where: { $0.id == id }) {
+            if isOpen(exercises[index]) { return exercises[index] }
+            if let next = exercises[(index + 1)...].first(where: isOpen) { return next }
+        }
+        return exercises.first(where: isOpen) ?? exercises.last
     }
 
     var totalSetCount: Int { exercises.reduce(0) { $0 + $1.sets.count } }
