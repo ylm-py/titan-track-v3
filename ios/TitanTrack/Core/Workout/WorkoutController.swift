@@ -13,6 +13,8 @@ final class WorkoutController {
 
     @ObservationIgnored private let store: StateStore
     @ObservationIgnored private var restTask: Task<Void, Never>?
+    /// The exercise last touched, so the Live Activity follows the order you train in.
+    @ObservationIgnored private var focusedExerciseID: LoggedExercise.ID?
     @ObservationIgnored private static let clockKey = "workoutClock"
 
     init(store: StateStore) {
@@ -67,7 +69,8 @@ final class WorkoutController {
 
     // MARK: Editing
 
-    func update(_ change: (inout WorkoutSession) -> Void) {
+    func update(focusing exerciseID: LoggedExercise.ID? = nil, _ change: (inout WorkoutSession) -> Void) {
+        if let exerciseID { focusedExerciseID = exerciseID }
         store.update { state in
             guard var workout = state.activeWorkout else { return }
             change(&workout)
@@ -78,7 +81,7 @@ final class WorkoutController {
 
     func toggleSet(_ setID: WorkoutSet.ID, in exercise: LoggedExercise) {
         var result = SetToggleResult.unchanged
-        update { result = $0.toggleSet(id: setID, inExercise: exercise.id) }
+        update(focusing: exercise.id) { result = $0.toggleSet(id: setID, inExercise: exercise.id) }
         if result == .completed, activeWorkout?.isEditingPast != true {
             startRest(seconds: exercise.target?.restSeconds ?? defaultRestSeconds)
         }
@@ -175,7 +178,7 @@ final class WorkoutController {
         restTask?.cancel()
         NotificationScheduler.cancelRestEnd()
         guard let ends = clock.restEndsAt, clock.isPaused == false else { return }
-        let nextUp = activeWorkout?.currentExercise?.displayName ?? "next set"
+        let nextUp = activeWorkout?.currentExercise(preferring: focusedExerciseID)?.displayName ?? "next set"
         Task { await NotificationScheduler.scheduleRestEnd(at: ends, nextUp: nextUp) }
         restTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(ends.timeIntervalSinceNow))
@@ -195,8 +198,8 @@ final class WorkoutController {
 
     private func refreshLiveActivity() {
         guard let workout = activeWorkout, workout.isEditingPast != true, let clock else { return }
-        let state = Self.activityState(for: workout, clock: clock, now: .now)
-        Task { await LiveActivityController.show(workoutName: workout.name, state: state) }
+        let state = Self.activityState(for: workout, clock: clock, now: .now, focusedExerciseID: focusedExerciseID)
+        Task { await LiveActivityController.shared.show(workoutName: workout.name, state: state) }
     }
 
     private func stop() async {
@@ -204,11 +207,17 @@ final class WorkoutController {
         NotificationScheduler.cancelRestEnd()
         clock = nil
         UserDefaults.standard.removeObject(forKey: Self.clockKey)
-        await LiveActivityController.end()
+        focusedExerciseID = nil
+        await LiveActivityController.shared.end()
     }
 
-    static func activityState(for workout: WorkoutSession, clock: WorkoutClock, now: Date) -> WorkoutActivityAttributes.ContentState {
-        let current = workout.currentExercise
+    static func activityState(
+        for workout: WorkoutSession,
+        clock: WorkoutClock,
+        now: Date,
+        focusedExerciseID: LoggedExercise.ID? = nil
+    ) -> WorkoutActivityAttributes.ContentState {
+        let current = workout.currentExercise(preferring: focusedExerciseID)
         let setIndex = current.map { exercise in
             (exercise.sets.firstIndex { $0.completed == false && $0.isMissed == false } ?? exercise.sets.count - 1) + 1
         } ?? 0

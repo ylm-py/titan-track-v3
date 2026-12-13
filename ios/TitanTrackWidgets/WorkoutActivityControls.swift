@@ -8,6 +8,8 @@ struct WorkoutActivityControls: View {
     var body: some View {
         HStack(spacing: 12) {
             RestStatusText(state: state)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if state.isResting {
                 Button(intent: AddRestTimeIntent()) {
@@ -16,8 +18,11 @@ struct WorkoutActivityControls: View {
                 }
                 .tint(.gray)
                 Button(intent: SkipRestIntent()) {
-                    Label("Skip rest", systemImage: "forward.end.fill")
+                    Label("Skip", systemImage: "forward.end.fill")
+                        .lineLimit(1)
+                        .fixedSize()
                 }
+                .accessibilityLabel("Skip rest")
                 .tint(Color.brand)
             }
             Button(intent: TogglePauseIntent()) {

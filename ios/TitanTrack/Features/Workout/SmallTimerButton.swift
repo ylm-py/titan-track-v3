@@ -15,6 +15,8 @@ struct SmallTimerButton: View {
                 Text(title)
             }
             .font(AppFont.body(12, .semibold, relativeTo: .caption))
+            .lineLimit(1)
+            .fixedSize()
             .foregroundStyle(Color.muted)
             .padding(.horizontal, 8)
             .frame(minHeight: 44)

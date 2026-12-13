@@ -34,6 +34,8 @@ struct RestTimerCard: View {
                 Button(action: workout.skipRest) {
                     Label("Skip", systemImage: "forward.end.fill")
                         .font(AppFont.body(13, .bold, relativeTo: .caption))
+                        .lineLimit(1)
+                        .fixedSize()
                         .foregroundStyle(Color.onBrand)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 44)

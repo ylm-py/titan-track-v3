@@ -100,11 +100,11 @@ struct WorkoutView: View {
         case .moveDown: workout.update { $0.moveExercise(id: exercise.id, by: 1) }
         case .swap: picker = .replace(exercise.id)
         case .remove: workout.update { $0.removeExercise(id: exercise.id) }
-        case .addSet: workout.update { $0.addSet(toExercise: exercise.id) }
+        case .addSet: workout.update(focusing: exercise.id) { $0.addSet(toExercise: exercise.id) }
         case .removeSet(let setID): workout.update { $0.removeSet(id: setID, fromExercise: exercise.id) }
         case .toggleSet(let setID): workout.toggleSet(setID, in: exercise)
         case .edit(let setID, let reps, let weight):
-            workout.update { session in
+            workout.update(focusing: exercise.id) { session in
                 guard let e = session.exercises.firstIndex(where: { $0.id == exercise.id }),
                       let s = session.exercises[e].sets.firstIndex(where: { $0.id == setID }) else { return }
                 session.exercises[e].sets[s].reps = reps
@@ -116,7 +116,7 @@ struct WorkoutView: View {
     private func pick(_ exercise: Exercise, mode: ExercisePickerMode) {
         switch mode {
         case .add: workout.update { $0.addExercise(exercise) }
-        case .replace(let id): workout.update { $0.replaceExercise(id: id, with: exercise) }
+        case .replace(let id): workout.update(focusing: id) { $0.replaceExercise(id: id, with: exercise) }
         }
     }
 
