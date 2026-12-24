@@ -5,6 +5,7 @@ import type { AppState, UserProfile, WorkoutSession, WorkoutSet, WorkoutTemplate
 import { loadState, saveStateLocal, syncStateRemote } from '../services/storage';
 import { addCatalogExerciseToSession, buildSessionFromTemplate, moveExerciseInSession, replaceExerciseInSession, templateFromSession } from '../utils/exercises';
 import { createEmptyProgram } from '../utils/starterPrograms';
+import { DEMO_USER } from '../dev/demoUser';
 import {
   auth,
   refreshEmailVerification as firebaseRefreshEmailVerification,
@@ -48,6 +49,7 @@ interface AppContextType extends AppState {
   signInWithGoogle: () => Promise<void>;
   signInWithApple: () => Promise<void>;
   signInAsGuest: () => Promise<void>;
+  signInAsDemo: () => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -150,6 +152,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setUser(toAuthenticatedUser(authenticatedUser));
   }, []);
 
+  // Sample data for local development. Does nothing in a production build.
+  const signInAsDemo = useCallback(async () => {
+    if (import.meta.env.DEV) {
+      const { createDemoState } = await import('../dev/demoAccount');
+      setState(createDemoState());
+      setUser(DEMO_USER);
+    }
+  }, []);
+
   const signInWithGoogle = useCallback(async () => {
     const authenticatedUser = await firebaseSignInWithGoogle();
     setUser(toAuthenticatedUser(authenticatedUser));
@@ -186,8 +197,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, []);
 
   const signOut = useCallback(async () => {
+    if (import.meta.env.DEV && user?.uid === DEMO_USER.uid) {
+      setUser(null);
+      setState(emptyState);
+      return;
+    }
     await firebaseSignOut();
-  }, []);
+  }, [user]);
 
   const resetPassword = useCallback(async (email: string) => {
     await firebaseSendPasswordReset(email);
@@ -506,6 +522,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     signInWithGoogle,
     signInWithApple,
     signInAsGuest,
+    signInAsDemo,
     signUp,
     signOut,
     resetPassword,
@@ -543,6 +560,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     signInWithGoogle,
     signInWithApple,
     signInAsGuest,
+    signInAsDemo,
     signUp,
     signOut,
     resetPassword,

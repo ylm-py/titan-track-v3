@@ -1,7 +1,16 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Exercise } from '../types';
 import { loadExerciseCatalog } from '../services/exercises';
+import { DEMO_USER } from '../dev/demoUser';
 import { useAppContext } from './AppContext';
+
+// Firestore only shows the catalog to signed-in users, so the demo account brings its own.
+const loadCatalogFor = async (userId: string): Promise<Exercise[]> => {
+  if (import.meta.env.DEV && userId === DEMO_USER.uid) {
+    return (await import('../dev/demoAccount')).demoCatalog;
+  }
+  return loadExerciseCatalog();
+};
 
 interface ExerciseCatalogContextType {
   exercises: Exercise[];
@@ -29,7 +38,7 @@ export const ExerciseCatalogProvider: React.FC<{ children: React.ReactNode }> = 
     let active = true;
     setResult({ userId, exercises: [], errorMessage: '', isLoading: true });
     if (pendingLoad.current?.userId !== userId || pendingLoad.current.attempt !== attempt) {
-      pendingLoad.current = { userId, attempt, promise: loadExerciseCatalog() };
+      pendingLoad.current = { userId, attempt, promise: loadCatalogFor(userId) };
     }
     pendingLoad.current.promise.then(exercises => {
       if (active) setResult({ userId, exercises, errorMessage: '', isLoading: false });

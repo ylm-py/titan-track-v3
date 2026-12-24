@@ -65,6 +65,13 @@ final class AuthService {
         apply(nil)
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    /// Local only: Firebase never hears about this account.
+    func signInToDemo() {
+        state = .signedIn(uid: DemoAccount.uid, email: DemoAccount.email)
+    }
+    #endif
+
     func handle(_ url: URL) {
         GIDSignIn.sharedInstance.handle(url)
     }

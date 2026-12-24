@@ -27,6 +27,15 @@ final class StateStore {
     func connect(uid: String) {
         guard self.uid != uid else { return }
         disconnect()
+        #if DEBUG && targetEnvironment(simulator)
+        if uid == DemoAccount.uid {
+            // `uid` stays nil, so nothing is ever read from or saved to Firestore.
+            state = DemoAccount.state()
+            isLoaded = true
+            onChange?(state)
+            return
+        }
+        #endif
         self.uid = uid
         listener = Self.document(for: uid).addSnapshotListener { [weak self] snapshot, error in
             self?.receive(snapshot: snapshot, error: error)

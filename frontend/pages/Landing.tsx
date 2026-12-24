@@ -29,7 +29,7 @@ const features = [
 
 const Landing: React.FC = () => {
   const navigate = useNavigate();
-  const { signInAsGuest } = useAppContext();
+  const { signInAsGuest, signInAsDemo } = useAppContext();
   const [busy, setBusy] = useState(false);
 
   const handleGuest = async () => {
@@ -92,6 +92,14 @@ const Landing: React.FC = () => {
                 className="press inline-flex items-center justify-center gap-2 bg-surface border border-line text-ink font-display font-bold uppercase tracking-wide px-7 py-3.5 rounded-xl hover:bg-surface-2 transition-colors cursor-pointer disabled:opacity-60"
               >
                 {busy ? 'Starting…' : 'Try as guest'}
+              </button>
+            )}
+            {import.meta.env.DEV && (
+              <button
+                onClick={() => void signInAsDemo()}
+                className="press inline-flex items-center justify-center gap-2 border border-dashed border-line text-muted font-display font-bold uppercase tracking-wide px-7 py-3.5 rounded-xl hover:text-ink transition-colors cursor-pointer"
+              >
+                Demo account (dev)
               </button>
             )}
           </div>

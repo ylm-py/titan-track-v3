@@ -54,6 +54,10 @@ struct SignInView: View {
                 }
                 .card()
 
+                #if DEBUG && targetEnvironment(simulator)
+                DemoSignInButton()
+                #endif
+
                 if let message {
                     Text(message)
                         .font(AppFont.body(14))
@@ -108,4 +112,5 @@ struct SignInView: View {
 #Preview {
     SignInView()
         .environment(AuthService())
+        .environment(ExerciseCatalog())
 }

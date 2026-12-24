@@ -33,6 +33,11 @@ history stay in sync between the two.
    TitanTrackWidgetsExtension targets.
 4. Run on a simulator or your iPhone.
 
+In the simulator, "Use demo account" on the sign-in screen opens a made-up lifter with
+15 workouts, 3 routines, a plan and 6 weigh-ins. It never talks to Firestore, resets on
+each launch, and is compiled only into debug builds for the simulator. Relaunch the app
+before signing in with a real account.
+
 ## Layout
 
 ```
@@ -45,6 +50,7 @@ ios/
     Core/Auth/           Google and email sign-in
     Core/Workout/        rest timer, pause, Live Activity
     Core/Catalog/        exercise list and photos
+    Core/Demo/           demo account, debug simulator builds only
     Features/            one folder per screen
     Resources/           exercise-photos.json (copy of frontend/public/)
   Shared/                Live Activity data and button intents, used by both targets
