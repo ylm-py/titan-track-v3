@@ -54,6 +54,7 @@ ios/
     Core/Demo/           demo account, debug simulator builds only
     Features/            one folder per screen
     Resources/           exercise-photos.json (copy of frontend/public/), body-map.json
+    Assets.xcassets/     colors, icon, Drawings/ (exercise drawings, named by catalog ID)
   Shared/                Live Activity data and button intents, used by both targets
   TitanTrackWidgets/     the widget and Live Activity UI
   TitanTrackTests/       Swift Testing unit tests
