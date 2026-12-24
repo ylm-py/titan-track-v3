@@ -20,9 +20,15 @@ struct ExerciseCard: View {
                 TargetStrip(text: target)
                 Divider().overlay(Color.line)
             }
+            let drawing = ExerciseDrawings.assetName(for: exercise.exerciseId)
             let activation = catalog.activation(for: exercise.exerciseId, group: exercise.muscleGroup)
             HStack(spacing: Theme.spacing) {
-                BodyMapPair(levels: activation.levels, height: 68)
+                if let drawing {
+                    ExerciseDrawing(assetName: drawing)
+                        .frame(width: 150)
+                } else {
+                    BodyMapPair(levels: activation.levels, height: 68)
+                }
                 VStack(alignment: .leading, spacing: 6) {
                     MuscleNames(activation: activation)
                     LastTimeText(sets: previous)
@@ -32,7 +38,7 @@ struct ExerciseCard: View {
             .padding(.horizontal, Theme.spacing)
             .padding(.vertical, 10)
             Divider().overlay(Color.line)
-            ExerciseGuideView(exerciseID: exercise.exerciseId, name: exercise.displayName, activation: activation)
+            ExerciseGuideView(exerciseID: exercise.exerciseId, name: exercise.displayName, activation: activation, drawing: drawing)
                 .padding(.horizontal, Theme.spacing)
                 .padding(.vertical, 10)
             Divider().overlay(Color.line)
