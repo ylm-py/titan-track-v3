@@ -10,7 +10,7 @@ nonisolated extension WorkoutTemplate {
                     exerciseId: exercise.exerciseId,
                     name: exercise.displayName,
                     muscleGroup: exercise.muscleGroup,
-                    targetSets: max(1, exercise.sets.count),
+                    targetSets: max(1, exercise.workSets.count),
                     target: exercise.target ?? ExerciseTarget()
                 )
             }

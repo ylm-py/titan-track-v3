@@ -26,4 +26,13 @@ nonisolated struct LoggedExercise: Codable, Equatable, Identifiable, Sendable {
     }
 
     var displayName: String { name ?? "Exercise \(exerciseId)" }
+
+    /// The sets that are not warm-ups, done or not. This is the "4" in "4 × 5–7".
+    var workSets: [WorkoutSet] { sets.filter { $0.isWarmup == false } }
+
+    /// The set to do next. A skipped warm-up stops counting once a real set is ticked.
+    var nextSet: WorkoutSet? {
+        let hasStarted = sets.contains(where: \.isWorking)
+        return sets.first { $0.isOpen && (hasStarted == false || $0.isWarmup == false) }
+    }
 }

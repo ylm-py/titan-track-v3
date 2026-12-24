@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// The SET / KG / REPS / ✓ grid with its rows and the dashed "Add set" button.
+/// The SET / KG / REPS / ✓ grid with its rows and the dashed "Add" buttons.
 struct SetGrid: View {
     let exercise: LoggedExercise
-    /// Last time's working sets, shown next to each set.
-    let previous: [WorkoutSet]
+    /// Last time's working sets are shown next to each set, and records are marked.
+    let history: ExerciseHistory
     var focusedField: FocusState<SetField?>.Binding
     let onAction: (ExerciseAction) -> Void
 
     var body: some View {
+        let previous = history.entries.first?.sets ?? []
+        let workIDs = exercise.workSets.map(\.id)
         VStack(spacing: Theme.smallSpacing) {
             HStack(spacing: 12) {
                 Text("SET").frame(width: SetRow.numberWidth)
@@ -23,21 +25,26 @@ struct SetGrid: View {
             .foregroundStyle(Color.muted)
             .padding(.horizontal, Theme.smallSpacing)
 
-            ForEach(exercise.sets.enumerated(), id: \.element.id) { index, set in
+            ForEach(exercise.sets) { set in
+                // Warm-ups have no number, so set 1 is always the first real one.
+                let index = workIDs.firstIndex(of: set.id)
                 SetRow(
-                    number: index + 1,
+                    number: index.map { $0 + 1 },
                     set: set,
-                    previous: previous.indices.contains(index) ? previous[index] : nil,
+                    previous: index.flatMap { previous.indices.contains($0) ? previous[$0] : nil },
+                    isRecord: history.isRecord(set),
                     canDelete: exercise.sets.count > 1,
                     focusedField: focusedField,
                     onToggle: { onAction(.toggleSet(set.id)) },
+                    onToggleWarmup: { onAction(.toggleWarmup(set.id)) },
                     onDelete: { onAction(.removeSet(set.id)) },
                     onEdit: { reps, weight in onAction(.edit(set.id, reps: reps, weight: weight)) }
                 )
             }
 
-            Button { onAction(.addSet) } label: {
-                Label("Add set", systemImage: "plus")
+            HStack(spacing: Theme.smallSpacing) {
+                Button("Add warm-up", systemImage: "flame") { onAction(.addWarmup) }
+                Button("Add set", systemImage: "plus") { onAction(.addSet) }
             }
             .buttonStyle(OutlineButtonStyle(dashed: true))
             .padding(.top, Theme.smallSpacing)

@@ -218,10 +218,7 @@ final class WorkoutController {
         focusedExerciseID: LoggedExercise.ID? = nil
     ) -> WorkoutActivityAttributes.ContentState {
         let current = workout.currentExercise(preferring: focusedExerciseID)
-        let setIndex = current.map { exercise in
-            (exercise.sets.firstIndex { $0.completed == false && $0.isMissed == false } ?? exercise.sets.count - 1) + 1
-        } ?? 0
-        var detail = current.map { "Set \(setIndex) of \($0.sets.count)" } ?? "Add an exercise"
+        var detail = current.map(setText) ?? "Add an exercise"
         if let reps = current?.target?.reps {
             detail += " · \(reps) reps"
         }
@@ -237,6 +234,15 @@ final class WorkoutController {
             pausedRestRemaining: clock.pausedRestRemaining,
             restTotalSeconds: clock.restTotalSeconds
         )
+    }
+
+    /// "Set 2 of 4", or "Warm-up" before the real sets.
+    private static func setText(for exercise: LoggedExercise) -> String {
+        let next = exercise.nextSet
+        if next?.isWarmup == true { return "Warm-up" }
+        let sets = exercise.workSets
+        let index = sets.firstIndex { $0.id == next?.id } ?? max(0, sets.count - 1)
+        return "Set \(index + 1) of \(sets.count)"
     }
 
     private static func saveClock(_ clock: WorkoutClock) {

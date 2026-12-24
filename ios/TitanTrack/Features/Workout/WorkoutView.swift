@@ -7,6 +7,7 @@ struct WorkoutView: View {
     @Environment(WorkoutController.self) private var workout
     @Environment(\.dismiss) private var dismiss
     @State private var picker: ExercisePickerMode?
+    @State private var details: ExerciseRoute?
     @State private var isConfirmingFinish = false
     @State private var isConfirmingDiscard = false
     @State private var savedRoutineName: String?
@@ -17,7 +18,7 @@ struct WorkoutView: View {
             if let session = store.state.activeWorkout {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
-                        Text("Sets start with last time's numbers: beat them. Couldn't do a set? Set reps to 0 and tick it: it's marked missed.")
+                        Text("Sets start with last time's numbers: beat them. Couldn't do a set? Set reps to 0 and tick it: it's marked missed. Tap a set's number to make it a warm-up.")
                             .font(AppFont.body(13, relativeTo: .footnote))
                             .foregroundStyle(Color.faint)
                         if session.exercises.isEmpty {
@@ -57,7 +58,17 @@ struct WorkoutView: View {
                 .appBackground()
                 .sensoryFeedback(.success, trigger: workout.restFinishedCount)
                 .sheet(item: $picker) { mode in
-                    ExercisePickerView(title: mode.title, onPick: { pick($0, mode: mode) })
+                    ExercisePickerView(title: mode.title, replacing: exercise(for: mode, in: session), onPick: { pick($0, mode: mode) })
+                }
+                .sheet(item: $details) { route in
+                    NavigationStack {
+                        ExerciseDetailView(route: route)
+                            .toolbar {
+                                ToolbarItem(placement: .cancellationAction) {
+                                    Button("Close") { details = nil }
+                                }
+                            }
+                    }
                 }
                 .confirmationDialog("Finish workout?", isPresented: $isConfirmingFinish, titleVisibility: .visible) {
                     Button("Finish and save", action: finish)
@@ -89,6 +100,11 @@ struct WorkoutView: View {
         Binding { savedRoutineName != nil } set: { if $0 == false { savedRoutineName = nil } }
     }
 
+    private func exercise(for mode: ExercisePickerMode, in session: WorkoutSession) -> LoggedExercise? {
+        guard case .replace(let id) = mode else { return nil }
+        return session.exercises.first { $0.id == id }
+    }
+
     private func position(of exercise: LoggedExercise, in session: WorkoutSession) -> ExercisePosition {
         let index = session.exercises.firstIndex { $0.id == exercise.id } ?? 0
         return ExercisePosition(isFirst: index == 0, isLast: index == session.exercises.count - 1)
@@ -100,6 +116,10 @@ struct WorkoutView: View {
         case .moveDown: workout.update { $0.moveExercise(id: exercise.id, by: 1) }
         case .swap: picker = .replace(exercise.id)
         case .remove: workout.update { $0.removeExercise(id: exercise.id) }
+        case .showDetails: details = ExerciseRoute(exercise)
+        case .addWarmup: workout.update(focusing: exercise.id) { $0.addWarmup(toExercise: exercise.id) }
+        case .toggleWarmup(let setID): workout.update { $0.toggleWarmup(id: setID, inExercise: exercise.id) }
+        case .apply(let suggestion): workout.update(focusing: exercise.id) { $0.apply(suggestion, toExercise: exercise.id) }
         case .addSet: workout.update(focusing: exercise.id) { $0.addSet(toExercise: exercise.id) }
         case .removeSet(let setID): workout.update { $0.removeSet(id: setID, fromExercise: exercise.id) }
         case .toggleSet(let setID): workout.toggleSet(setID, in: exercise)

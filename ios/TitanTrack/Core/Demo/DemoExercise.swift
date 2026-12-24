@@ -12,5 +12,8 @@ nonisolated struct DemoExercise: Sendable {
     let startWeight: Double
     let weeklyStep: Double
     let reps: Int
+    /// How many reps fewer the last set has. 0 makes the app suggest more weight.
+    var drop = 1
+    var hasWarmup = false
 }
 #endif

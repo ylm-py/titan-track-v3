@@ -9,16 +9,17 @@ nonisolated enum WorkoutHistory {
 
     /// The working sets from the most recent workout that had this exercise.
     static func lastSets(for exerciseID: String, in history: [WorkoutSession], excluding sessionID: String? = nil) -> [WorkoutSet] {
-        let sessions = history
-            .filter { $0.id != sessionID }
-            .sorted { $0.startDate > $1.startDate }
-        for session in sessions {
-            for exercise in session.exercises where exercise.exerciseId == exerciseID {
-                let working = exercise.sets.filter(\.isWorking)
-                if working.isEmpty == false { return working }
-            }
-        }
-        return []
+        ExerciseHistory(exerciseID: exerciseID, sessions: history, excluding: sessionID).entries.first?.sets ?? []
+    }
+
+    /// Each exercise with at least one set that counted, the most recently trained first.
+    static func loggedExercises(in history: [WorkoutSession]) -> [LoggedExercise] {
+        var seen: Set<String> = []
+        return history
+            .map { (date: $0.startDate, exercises: $0.exercises) }
+            .sorted { $0.date > $1.date }
+            .flatMap(\.exercises)
+            .filter { $0.sets.contains(where: \.isWorking) && seen.insert($0.exerciseId).inserted }
     }
 
     /// Workouts in the 7 days ending today.

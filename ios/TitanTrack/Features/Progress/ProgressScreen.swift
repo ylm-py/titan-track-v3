@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Progress tab: charts, or the list of past workouts.
+/// The Progress tab: charts, each exercise, or the list of past workouts.
 struct ProgressScreen: View {
     @Environment(Navigator.self) private var navigator
 
@@ -13,6 +13,7 @@ struct ProgressScreen: View {
                         ProgressSectionPicker(selection: $navigator.progressSection)
                         switch navigator.progressSection {
                         case .analytics: AnalyticsView()
+                        case .exercises: LoggedExercisesView()
                         case .history: HistoryView()
                         }
                     }
@@ -21,6 +22,9 @@ struct ProgressScreen: View {
             }
             .navigationDestination(for: String.self) { id in
                 SessionDetailView(sessionID: id)
+            }
+            .navigationDestination(for: ExerciseRoute.self) { route in
+                ExerciseDetailView(route: route)
             }
         }
     }
