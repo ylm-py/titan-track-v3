@@ -59,12 +59,20 @@ npm run build:photos -- --photos /tmp/free-exercises.json
 
 Only exact name matches and a short hand-checked alias list are kept. Exercises without a match show the steps and a YouTube link instead.
 
+The muscle map in the iOS app uses the body artwork from [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) (MIT, notice in `ios/TitanTrack/Resources/body-map-license.txt`). To rebuild it:
+
+```bash
+npm pack react-native-body-highlighter && tar xzf react-native-body-highlighter-*.tgz
+npm run build:body -- --package package
+```
+
 Tests:
 
 ```bash
 npm run test:import
 npm run test:catalog
 npm run test:photos
+npm run test:body
 npm run test:targets
 npm run test:session
 npm run test:format

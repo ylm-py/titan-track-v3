@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// One exercise as a website card: header with actions, target, last time, the form
-/// guide and the set grid.
+/// One exercise as a website card: header with actions, target, muscles, last time,
+/// the form guide and the set grid.
 struct ExerciseCard: View {
     @Environment(StateStore.self) private var store
+    @Environment(ExerciseCatalog.self) private var catalog
     let exercise: LoggedExercise
     let position: ExercisePosition
     var focusedField: FocusState<SetField?>.Binding
@@ -19,9 +20,19 @@ struct ExerciseCard: View {
                 TargetStrip(text: target)
                 Divider().overlay(Color.line)
             }
-            LastTimeStrip(sets: previous)
+            let activation = catalog.activation(for: exercise.exerciseId, group: exercise.muscleGroup)
+            HStack(spacing: Theme.spacing) {
+                BodyMapPair(levels: activation.levels, height: 68)
+                VStack(alignment: .leading, spacing: 6) {
+                    MuscleNames(activation: activation)
+                    LastTimeText(sets: previous)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, Theme.spacing)
+            .padding(.vertical, 10)
             Divider().overlay(Color.line)
-            ExerciseGuideView(exerciseID: exercise.exerciseId, name: exercise.displayName)
+            ExerciseGuideView(exerciseID: exercise.exerciseId, name: exercise.displayName, activation: activation)
                 .padding(.horizontal, Theme.spacing)
                 .padding(.vertical, 10)
             Divider().overlay(Color.line)

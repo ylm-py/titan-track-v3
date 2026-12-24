@@ -15,7 +15,7 @@ enum Fixtures {
     static let upperA = WorkoutTemplate(id: "tpl_a", name: "Bulk · Upper A", exercises: [bench, curl])
 
     static func exercise(_ id: String, _ name: String) -> Exercise {
-        Exercise(id: id, name: name, muscleGroup: "Back", category: "back", equipment: "dumbbell", target: "lats", steps: [])
+        Exercise(id: id, name: name, muscleGroup: "Back", category: "back", equipment: "dumbbell", target: "lats", secondaryMuscles: ["biceps"], steps: [])
     }
 
     static func session(on date: Date, sets: [WorkoutSet], exerciseID: String = "0025") -> WorkoutSession {

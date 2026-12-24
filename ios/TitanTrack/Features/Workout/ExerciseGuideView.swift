@@ -1,16 +1,20 @@
 import SwiftUI
 
-/// Start and end photos with the steps, folded away until needed. Falls back to a
-/// YouTube search when there is no photo for the exercise.
+/// The muscles on a large body map, start and end photos where they exist, and the
+/// steps, folded away until needed.
 struct ExerciseGuideView: View {
     @Environment(ExerciseCatalog.self) private var catalog
     let exerciseID: String
     let name: String
+    let activation: MuscleActivation
     @State private var isExpanded = false
 
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
             VStack(alignment: .leading, spacing: Theme.smallSpacing) {
+                BodyMapPair(levels: activation.levels, height: 240)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Theme.smallSpacing)
                 let photos = ExercisePhotos.urls(for: exerciseID)
                 if photos.isEmpty == false {
                     HStack(spacing: Theme.smallSpacing) {
@@ -35,7 +39,7 @@ struct ExerciseGuideView: View {
             }
             .padding(.top, Theme.smallSpacing)
         } label: {
-            Label("How to do it", systemImage: "photo.on.rectangle")
+            Label("How to do it", systemImage: "figure.strengthtraining.traditional")
                 .font(AppFont.body(14, .semibold, relativeTo: .subheadline))
                 .foregroundStyle(Color.muted)
         }
