@@ -6,6 +6,7 @@ import { Activity, TrendingUp, Calendar } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useExerciseCatalog } from '../context/ExerciseCatalogContext';
 import { getLoggedExerciseDetails, isWorkingSet } from '../utils/exercises';
+import { formatCompact, formatKg, formatNumber } from '../utils/format';
 
 const CHART_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4'];
 
@@ -14,7 +15,7 @@ const Analytics: React.FC = () => {
   const { exercises } = useExerciseCatalog();
 
   // Calculate Volume per Session
-  const volumeData = useMemo(() => {
+  const sessionVolumes = useMemo(() => {
     return [...history].reverse().map(session => {
       let totalVolume = 0;
       session.exercises.forEach(ex => {
@@ -28,8 +29,10 @@ const Analytics: React.FC = () => {
         date: new Date(session.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
         volume: totalVolume
       };
-    }).slice(-10); // Last 10 workouts
+    });
   }, [history]);
+  const volumeData = sessionVolumes.slice(-10); // Last 10 workouts
+  const totalVolume = sessionVolumes.reduce((total, session) => total + session.volume, 0);
 
   // Calculate Muscle Group Distribution
   const muscleGroupData = useMemo(() => {
@@ -94,7 +97,7 @@ const Analytics: React.FC = () => {
             <span className="text-sm font-medium">Total Volume</span>
           </div>
           <p className="font-mono text-2xl font-bold text-brand">
-            {volumeData.reduce((acc, curr) => acc + curr.volume, 0).toLocaleString()} <span className="text-sm text-faint">kg</span>
+            {formatNumber(totalVolume, 0)} <span className="text-sm text-faint">kg</span>
           </p>
         </div>
       </div>
@@ -107,12 +110,12 @@ const Analytics: React.FC = () => {
             <BarChart data={volumeData} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" vertical={false} />
               <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
-              <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `${val/1000}k`} />
+              <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} tickFormatter={formatCompact} />
               <Tooltip
                 contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#f8fafc', borderRadius: '8px' }}
                 itemStyle={{ color: '#f97316' }}
                 cursor={{ fill: 'rgba(148,163,184,0.12)' }}
-                formatter={(value) => [`${Number(value ?? 0)} kg`, 'Volume']}
+                formatter={(value) => [formatKg(Number(value ?? 0)), 'Volume']}
               />
               <Bar dataKey="volume" fill="#e24a1c" radius={[4, 4, 0, 0]} />
             </BarChart>
@@ -163,11 +166,11 @@ const Analytics: React.FC = () => {
               <LineChart data={weightTrendData} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" vertical={false} />
                 <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} domain={['dataMin - 2', 'dataMax + 2']} />
+                <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} domain={['dataMin - 2', 'dataMax + 2']} tickFormatter={(value) => formatNumber(value)} />
                 <Tooltip
                   contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#f8fafc', borderRadius: '8px' }}
                   itemStyle={{ color: '#10b981' }}
-                  formatter={(value) => [`${Number(value ?? 0).toFixed(1)} kg`, 'Weight']}
+                  formatter={(value) => [formatKg(Number(value ?? 0)), 'Weight']}
                 />
                 <Line type="monotone" dataKey="weight" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981', strokeWidth: 0 }} activeDot={{ r: 6 }} />
               </LineChart>

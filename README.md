@@ -65,6 +65,7 @@ npm run test:catalog
 npm run test:photos
 npm run test:targets
 npm run test:session
+npm run test:format
 ```
 
 ## Roadmap
