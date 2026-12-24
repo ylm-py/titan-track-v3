@@ -7,6 +7,7 @@ nonisolated struct DemoExercise: Sendable {
     let name: String
     let muscleGroup: String
     let target: String
+    let secondary: [String]
     let equipment: String
     let startWeight: Double
     let weeklyStep: Double

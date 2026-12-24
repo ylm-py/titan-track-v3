@@ -4,6 +4,7 @@ import SwiftUI
 struct MainTabView: View {
     @Environment(Navigator.self) private var navigator
     @Environment(StateStore.self) private var store
+    @Environment(ExerciseCatalog.self) private var catalog
 
     var body: some View {
         @Bindable var navigator = navigator
@@ -29,6 +30,8 @@ struct MainTabView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tint(Color.brand)
+        // The muscle maps on every tab read the catalog.
+        .task { await catalog.loadIfNeeded() }
         .fullScreenCover(isPresented: $navigator.isWorkoutPresented) {
             WorkoutView()
         }

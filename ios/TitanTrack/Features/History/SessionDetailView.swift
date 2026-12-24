@@ -3,6 +3,7 @@ import SwiftUI
 /// The sets of one past workout, with edit and delete.
 struct SessionDetailView: View {
     @Environment(StateStore.self) private var store
+    @Environment(ExerciseCatalog.self) private var catalog
     @Environment(WorkoutController.self) private var workout
     @Environment(Navigator.self) private var navigator
     @Environment(\.dismiss) private var dismiss
@@ -27,9 +28,12 @@ struct SessionDetailView: View {
                             PastSetRow(number: index + 1, set: set)
                         }
                     } header: {
-                        Text(exercise.displayName.uppercased())
-                            .font(AppFont.display(17, .bold, relativeTo: .headline))
-                            .foregroundStyle(Color.brand)
+                        HStack(spacing: 12) {
+                            BodyMapPair(levels: catalog.activation(for: exercise.exerciseId, group: exercise.muscleGroup).levels, height: 52)
+                            Text(exercise.displayName.uppercased())
+                                .font(AppFont.display(17, .bold, relativeTo: .headline))
+                                .foregroundStyle(Color.brand)
+                        }
                     }
                     .listRowBackground(Color.surface)
                 }

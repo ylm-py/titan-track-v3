@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The website's Analytics page: totals, workout volume, muscle group focus and the
-/// bodyweight trend.
+/// The website's Analytics page (totals, workout volume, muscle group focus and the
+/// bodyweight trend) plus the weekly muscle map.
 struct AnalyticsView: View {
     @Environment(StateStore.self) private var store
     @Environment(ExerciseCatalog.self) private var catalog
@@ -15,6 +15,7 @@ struct AnalyticsView: View {
             } else {
                 AnalyticsTotals(workouts: history.count, volume: WorkoutAnalytics.totalVolume(in: history))
                 VolumeChartCard(points: WorkoutAnalytics.volumePoints(in: history))
+                WeeklyMusclesCard(history: history)
                 MuscleGroupCard(counts: WorkoutAnalytics.muscleGroupCounts(in: history) { catalog.exercise(withID: $0)?.muscleGroup })
             }
             BodyweightCard(points: WorkoutAnalytics.weightPoints(in: store.state.bodyweightLog))

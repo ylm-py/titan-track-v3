@@ -33,6 +33,26 @@ nonisolated enum WorkoutAnalytics {
         }
     }
 
+    /// Seven days ending today, or an earlier block of seven. The same "week" as the
+    /// workout count on the Home tab, so a Monday does not start with an empty map.
+    static func week(back weeksBack: Int, now: Date = .now, calendar: Calendar = .current) -> Range<Date> {
+        let today = calendar.startOfDay(for: now)
+        let start = calendar.date(byAdding: .day, value: -6 - 7 * weeksBack, to: today) ?? today
+        let end = calendar.date(byAdding: .day, value: 7, to: start) ?? today
+        return start..<end
+    }
+
+    static func sessions(in history: [WorkoutSession], during week: Range<Date>) -> [WorkoutSession] {
+        history.filter { week.contains($0.startDate) }
+    }
+
+    /// How many weeks back the first workout is.
+    static func oldestWeek(in history: [WorkoutSession], now: Date = .now, calendar: Calendar = .current) -> Int {
+        guard let first = history.map(\.startDate).min() else { return 0 }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: first), to: calendar.startOfDay(for: now)).day ?? 0
+        return max(0, days / 7)
+    }
+
     /// Logged bodyweights, oldest first. Entries with an unreadable date are skipped.
     static func weightPoints(in log: [BodyweightEntry]) -> [WeightPoint] {
         log

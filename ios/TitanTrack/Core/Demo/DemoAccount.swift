@@ -13,20 +13,20 @@ nonisolated enum DemoAccount {
     /// Some weights are odd on purpose (28.1, 41.3): their sums are not exact in binary,
     /// which is what puts 4002.0000000005 on a chart when a number is not rounded.
     static let exercises = [
-        DemoExercise(id: "0025", name: "barbell bench press", muscleGroup: "Chest", target: "pectorals", equipment: "barbell", startWeight: 41.3, weeklyStep: 1.2, reps: 8),
-        DemoExercise(id: "0861", name: "cable seated row", muscleGroup: "Back", target: "upper back", equipment: "cable", startWeight: 45, weeklyStep: 2.5, reps: 10),
-        DemoExercise(id: "0603", name: "lever shoulder press", muscleGroup: "Shoulders", target: "delts", equipment: "leverage machine", startWeight: 28.1, weeklyStep: 1.1, reps: 10),
-        DemoExercise(id: "0201", name: "cable pushdown", muscleGroup: "Arms", target: "triceps", equipment: "cable", startWeight: 20, weeklyStep: 1, reps: 12),
-        DemoExercise(id: "0031", name: "barbell curl", muscleGroup: "Arms", target: "biceps", equipment: "barbell", startWeight: 22.3, weeklyStep: 0.7, reps: 10),
-        DemoExercise(id: "0739", name: "sled 45° leg press", muscleGroup: "Legs", target: "glutes", equipment: "sled machine", startWeight: 110, weeklyStep: 7.5, reps: 10),
-        DemoExercise(id: "0599", name: "lever seated leg curl", muscleGroup: "Legs", target: "hamstrings", equipment: "leverage machine", startWeight: 41.3, weeklyStep: 1.3, reps: 11),
-        DemoExercise(id: "0585", name: "lever leg extension", muscleGroup: "Legs", target: "quads", equipment: "leverage machine", startWeight: 37.4, weeklyStep: 1.6, reps: 12),
-        DemoExercise(id: "0605", name: "lever standing calf raise", muscleGroup: "Legs", target: "calves", equipment: "leverage machine", startWeight: 60, weeklyStep: 2.5, reps: 12),
-        DemoExercise(id: "0175", name: "cable kneeling crunch", muscleGroup: "Core", target: "abs", equipment: "cable", startWeight: 25, weeklyStep: 1.5, reps: 12),
-        DemoExercise(id: "0652", name: "pull-up", muscleGroup: "Back", target: "lats", equipment: "body weight", startWeight: 0, weeklyStep: 0, reps: 6),
-        DemoExercise(id: "0150", name: "cable bar lateral pulldown", muscleGroup: "Back", target: "lats", equipment: "cable", startWeight: 42.6, weeklyStep: 1.4, reps: 10),
-        DemoExercise(id: "0334", name: "dumbbell lateral raise", muscleGroup: "Shoulders", target: "delts", equipment: "dumbbell", startWeight: 7.1, weeklyStep: 0.3, reps: 14),
-        DemoExercise(id: "0313", name: "dumbbell hammer curl", muscleGroup: "Arms", target: "biceps", equipment: "dumbbell", startWeight: 10, weeklyStep: 0.5, reps: 10),
+        DemoExercise(id: "0025", name: "barbell bench press", muscleGroup: "Chest", target: "pectorals", secondary: ["triceps", "shoulders"], equipment: "barbell", startWeight: 41.3, weeklyStep: 1.2, reps: 8),
+        DemoExercise(id: "0861", name: "cable seated row", muscleGroup: "Back", target: "upper back", secondary: ["biceps", "forearms"], equipment: "cable", startWeight: 45, weeklyStep: 2.5, reps: 10),
+        DemoExercise(id: "0603", name: "lever shoulder press", muscleGroup: "Shoulders", target: "delts", secondary: ["triceps", "chest"], equipment: "leverage machine", startWeight: 28.1, weeklyStep: 1.1, reps: 10),
+        DemoExercise(id: "0201", name: "cable pushdown", muscleGroup: "Arms", target: "triceps", secondary: ["forearms"], equipment: "cable", startWeight: 20, weeklyStep: 1, reps: 12),
+        DemoExercise(id: "0031", name: "barbell curl", muscleGroup: "Arms", target: "biceps", secondary: ["forearms"], equipment: "barbell", startWeight: 22.3, weeklyStep: 0.7, reps: 10),
+        DemoExercise(id: "0739", name: "sled 45° leg press", muscleGroup: "Legs", target: "glutes", secondary: ["quadriceps", "hamstrings", "calves"], equipment: "sled machine", startWeight: 110, weeklyStep: 7.5, reps: 10),
+        DemoExercise(id: "0599", name: "lever seated leg curl", muscleGroup: "Legs", target: "hamstrings", secondary: ["calves"], equipment: "leverage machine", startWeight: 41.3, weeklyStep: 1.3, reps: 11),
+        DemoExercise(id: "0585", name: "lever leg extension", muscleGroup: "Legs", target: "quads", secondary: ["hamstrings"], equipment: "leverage machine", startWeight: 37.4, weeklyStep: 1.6, reps: 12),
+        DemoExercise(id: "0605", name: "lever standing calf raise", muscleGroup: "Legs", target: "calves", secondary: ["soleus", "ankle stabilizers"], equipment: "leverage machine", startWeight: 60, weeklyStep: 2.5, reps: 12),
+        DemoExercise(id: "0175", name: "cable kneeling crunch", muscleGroup: "Core", target: "abs", secondary: ["obliques"], equipment: "cable", startWeight: 25, weeklyStep: 1.5, reps: 12),
+        DemoExercise(id: "0652", name: "pull-up", muscleGroup: "Back", target: "lats", secondary: ["biceps", "forearms"], equipment: "body weight", startWeight: 0, weeklyStep: 0, reps: 6),
+        DemoExercise(id: "0150", name: "cable bar lateral pulldown", muscleGroup: "Back", target: "lats", secondary: ["biceps", "rhomboids", "rear deltoids"], equipment: "cable", startWeight: 42.6, weeklyStep: 1.4, reps: 10),
+        DemoExercise(id: "0334", name: "dumbbell lateral raise", muscleGroup: "Shoulders", target: "delts", secondary: ["traps"], equipment: "dumbbell", startWeight: 7.1, weeklyStep: 0.3, reps: 14),
+        DemoExercise(id: "0313", name: "dumbbell hammer curl", muscleGroup: "Arms", target: "biceps", secondary: ["forearms"], equipment: "dumbbell", startWeight: 10, weeklyStep: 0.5, reps: 10),
     ]
 
     private static let routines: [(id: String, name: String, exerciseIDs: [String])] = [
@@ -41,7 +41,7 @@ nonisolated enum DemoAccount {
 
     static var catalog: [Exercise] {
         exercises.map {
-            Exercise(id: $0.id, name: $0.name, muscleGroup: $0.muscleGroup, category: $0.muscleGroup.lowercased(), equipment: $0.equipment, target: $0.target, steps: ["Demo exercise: no steps."])
+            Exercise(id: $0.id, name: $0.name, muscleGroup: $0.muscleGroup, category: $0.muscleGroup.lowercased(), equipment: $0.equipment, target: $0.target, secondaryMuscles: $0.secondary, steps: ["Demo exercise: no steps."])
         }
     }
 

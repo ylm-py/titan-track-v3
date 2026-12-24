@@ -20,6 +20,7 @@ nonisolated enum CatalogParser {
             category: bodyPart,
             equipment: data["equipment"] as? String ?? "",
             target: data["target"] as? String ?? "",
+            secondaryMuscles: data["secondary_muscles"] as? [String] ?? [],
             steps: steps
         )
     }

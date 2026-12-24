@@ -50,9 +50,10 @@ ios/
     Core/Auth/           Google and email sign-in
     Core/Workout/        rest timer, pause, Live Activity
     Core/Catalog/        exercise list and photos
+    Core/Muscles/        muscle names, body artwork, sets per muscle
     Core/Demo/           demo account, debug simulator builds only
     Features/            one folder per screen
-    Resources/           exercise-photos.json (copy of frontend/public/)
+    Resources/           exercise-photos.json (copy of frontend/public/), body-map.json
   Shared/                Live Activity data and button intents, used by both targets
   TitanTrackWidgets/     the widget and Live Activity UI
   TitanTrackTests/       Swift Testing unit tests

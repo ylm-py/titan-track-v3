@@ -1,11 +1,13 @@
 import SwiftUI
 
 struct HomeRoutineRow: View {
+    @Environment(ExerciseCatalog.self) private var catalog
     let template: WorkoutTemplate
     let onStart: (WorkoutTemplate) -> Void
 
     var body: some View {
         HStack(spacing: 12) {
+            BodyMapPair(levels: catalog.load(of: template).relativeLevels, height: 60)
             VStack(alignment: .leading, spacing: 4) {
                 Text(template.name)
                     .font(AppFont.body(17, .semibold, relativeTo: .headline))

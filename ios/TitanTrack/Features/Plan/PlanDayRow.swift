@@ -2,6 +2,7 @@ import SwiftUI
 
 /// One weekday: short name and a menu to pick its routine or a rest day.
 struct PlanDayRow: View {
+    @Environment(ExerciseCatalog.self) private var catalog
     let day: ProgramDay
     let templates: [WorkoutTemplate]
     let onChange: (String?, Int) -> Void
@@ -14,6 +15,8 @@ struct PlanDayRow: View {
                 .font(AppFont.display(15, .bold, relativeTo: .subheadline))
                 .foregroundStyle(isToday ? Color.brand : Color.ink)
                 .frame(width: 44, alignment: .leading)
+            BodyMapPair(levels: routine.map { catalog.load(of: $0).relativeLevels } ?? [:], height: 48)
+                .opacity(routine == nil ? 0.5 : 1)
             Menu {
                 Button("Rest", systemImage: "moon", action: setRest)
                 ForEach(templates) { template in

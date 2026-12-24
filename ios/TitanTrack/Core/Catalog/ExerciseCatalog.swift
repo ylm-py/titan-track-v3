@@ -11,8 +11,9 @@ final class ExerciseCatalog {
 
     @ObservationIgnored private var byID: [String: Exercise] = [:]
 
+    /// The number goes up when `Exercise` gets new fields, so old copies are downloaded again.
     private static var cacheURL: URL {
-        URL.cachesDirectory.appending(path: "exercise-catalog.json")
+        URL.cachesDirectory.appending(path: "exercise-catalog-2.json")
     }
 
     func loadIfNeeded() async {
@@ -43,6 +44,30 @@ final class ExerciseCatalog {
 
     func exercise(withID id: String) -> Exercise? {
         byID[id]
+    }
+
+    /// What an exercise trains. Falls back to its muscle group when the catalog has not
+    /// loaded or no longer has the exercise.
+    func activation(for exerciseID: String, group: String?) -> MuscleActivation {
+        exercise(withID: exerciseID)?.activation ?? MuscleActivation(group: group)
+    }
+
+    /// Sets per muscle in one routine.
+    func load(of template: WorkoutTemplate) -> MuscleLoad {
+        var load = MuscleLoad()
+        for exercise in template.exercises {
+            load.add(exercise.targetSets, of: activation(for: exercise.exerciseId, group: exercise.muscleGroup))
+        }
+        return load
+    }
+
+    /// Working sets per muscle over several workouts.
+    func load(of sessions: [WorkoutSession]) -> MuscleLoad {
+        var load = MuscleLoad()
+        for exercise in sessions.flatMap(\.exercises) {
+            load.add(exercise.sets.count(where: \.isWorking), of: activation(for: exercise.exerciseId, group: exercise.muscleGroup))
+        }
+        return load
     }
 
     /// Every word must appear in the name, body part, equipment or target muscle.
