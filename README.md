@@ -38,6 +38,8 @@ npm run dev
 
 Without Firebase config the app still runs and keeps data in the browser.
 
+`npm run dev` adds a "Demo account (dev)" button to the welcome page: a made-up lifter with 15 workouts, 3 routines, a plan and 6 weigh-ins. It stays in the browser, never reaches Firestore, and is left out of production builds.
+
 To use your own Firebase project: create a web app, enable Email/Password, Google (and Apple if needed) in Authentication, create a Firestore database and publish `firestore.rules`.
 
 Load the exercise catalog:
@@ -66,6 +68,7 @@ npm run test:photos
 npm run test:targets
 npm run test:session
 npm run test:format
+npm run test:demo
 ```
 
 ## Roadmap

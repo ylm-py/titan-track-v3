@@ -55,6 +55,13 @@ final class ExerciseCatalog {
         }
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    /// Firestore only shows the full list to signed-in users.
+    func useDemoExercises() {
+        apply(DemoAccount.catalog)
+    }
+    #endif
+
     private func apply(_ list: [Exercise]) {
         exercises = list
         byID = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
