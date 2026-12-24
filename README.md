@@ -4,6 +4,14 @@ Workout tracker I built for my own training. Log sets and reps, follow a weekly 
 
 Live: https://ylm-py.github.io/titan-track-v3/
 
+## iPhone app
+
+<p align="center">
+  <a href="docs/ios-demo.mp4"><img src="docs/ios-demo.webp" width="300" alt="The iPhone app: starting a workout, the exercise drawings, ticking a set, the rest timer, the volume chart and the muscle map in light and dark mode"></a>
+</p>
+
+A native SwiftUI version in [`ios/`](ios/README.md), synced with the same account as the website. It adds rest timer notifications, a Live Activity, a widget, exercise drawings and a weekly muscle map. The numbers in the video are sample data.
+
 ## Features
 
 - Library of 5,600+ exercises, searchable by name, equipment, body part and target muscle
