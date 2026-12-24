@@ -9,6 +9,12 @@ What's done and what I want to build next. "Next" is in order, "Later" is not. N
 - Exercise library (1,300+ exercises) with search
 - Routines with target reps, rest and a note per exercise
 - Workout logger with rest timer, last time's numbers, missed sets, reordering and swapping exercises
+- Warm-up sets, left out of volume, records, sets per muscle and last time's numbers
+- Next weight suggestion: more after every set reached the target, less after three workouts without progress
+- Bar weight included in every barbell log, with the bar and the plates per side shown
+- Exercise page: records, estimated 1RM over time and every past workout
+- New records marked while logging
+- Swaps for the same muscle first, and only for the equipment my gym has
 - "How to do it": start and end position, steps and a form video link
 - Weekly plan with today's routine on the home screen
 - Editing past workouts, bodyweight log and chart
@@ -19,7 +25,6 @@ What's done and what I want to build next. "Next" is in order, "Later" is not. N
 
 - Starter programs (PPL, Upper/Lower, Full Body, 5x5)
 - Month calendar with logged days and streak
-- PR detection and estimated 1RM
 - Apple sign-in, guest mode, installable PWA
 
 ### iPhone only
@@ -31,14 +36,7 @@ What's done and what I want to build next. "Next" is in order, "Later" is not. N
 
 ## Next
 
-1. **Safe sync.** The website loads the data once and then saves the whole document, so an old tab can overwrite a workout logged on the phone. Listen for changes there, like the iPhone app does. In both apps, never save until the account's data has really loaded.
-2. **Backup.** Export and import everything as JSON. Needed before the next step.
-3. **One document per workout.** Everything is in one Firestore document, which is limited to 1 MB (roughly 500 workouts), and the last device to save wins. Splitting it removes both problems.
-4. **Warm-up sets.** Mark a set as warm-up so it doesn't count in volume, records, sets per muscle or last time's numbers.
-5. **Next weight suggestion.** When every set reaches the top of the target reps, suggest more weight next time. After two stalls, suggest a lighter week.
-6. **Exercise page.** Best sets, estimated 1RM over time and past sessions for one exercise, on both apps. Brings PRs to the iPhone.
-7. **Better swaps.** When swapping, list exercises for the same muscle first, and filter by the equipment my gym has.
-8. **Tests on every pull request.** Type check, all tests and an iOS build. Replace the full dataset in the catalog test with a small sample so it runs anywhere.
+1. **Tests on every pull request.** Type check, all tests and an iOS build. Replace the full dataset in the catalog test with a small sample so it runs anywhere.
 
 ### Small ones
 
@@ -51,11 +49,15 @@ What's done and what I want to build next. "Next" is in order, "Later" is not. N
 
 ## Later
 
+- **One document per workout.** Everything is in one Firestore document, which is limited to 1 MB (roughly 500 workouts), and the last device to save wins. Splitting it removes both problems. Not urgent until the history gets close to that.
+- **Safe sync.** The website loads the data once and then saves the whole document, so an old tab can overwrite a workout logged on the phone. An edge case with one user.
+- **Backup.** Export and import everything as JSON. Do it before splitting the document.
 - Muscle map and drawings on the website
 - Drawings for more exercises, browsing the library by muscle
 - Weekly sets target per muscle, with a hint when one is behind
 - Supersets, drop sets, timed sets and cardio
-- RPE / RIR column, plate calculator
+- RPE / RIR column
+- Plate calculator: which plates to put on each side
 - Move a session to another day, A/B/C rotation
 - Yearly heatmap, progress photos
 - Apple Health: save workouts and bodyweight
