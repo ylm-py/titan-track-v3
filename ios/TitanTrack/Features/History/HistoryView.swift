@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Past workouts as website cards with share, edit and delete.
+/// Past workouts as website cards with share, edit and delete. Shown inside the
+/// Progress tab, which provides the scroll view and the navigation stack.
 struct HistoryView: View {
     @Environment(StateStore.self) private var store
     @Environment(WorkoutController.self) private var workout
@@ -8,35 +9,25 @@ struct HistoryView: View {
     @State private var pendingDeletion: WorkoutSession?
 
     var body: some View {
-        NavigationStack {
-            TopBarScreen {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Theme.spacing) {
-                        PageHeader(title: "Workout history", subtitle: "Review, edit, or delete your past sessions.")
-                            .padding(.bottom, Theme.smallSpacing)
-                        if store.state.history.isEmpty {
-                            EmptyCard(systemImage: "dumbbell", title: "No workouts logged yet.", message: "Finished workouts show up here.")
-                        }
-                        ForEach(sortedHistory) { session in
-                            HistoryCard(
-                                session: session,
-                                canEdit: store.state.activeWorkout == nil,
-                                onEdit: { edit(session) },
-                                onDelete: { pendingDeletion = session }
-                            )
-                        }
-                    }
-                    .padding(Theme.spacing)
-                }
+        VStack(alignment: .leading, spacing: Theme.spacing) {
+            PageHeader(title: "Workout history", subtitle: "Review, edit, or delete your past sessions.")
+                .padding(.bottom, Theme.smallSpacing)
+            if store.state.history.isEmpty {
+                EmptyCard(systemImage: "dumbbell", title: "No workouts logged yet.", message: "Finished workouts show up here.")
             }
-            .navigationDestination(for: String.self) { id in
-                SessionDetailView(sessionID: id)
+            ForEach(sortedHistory) { session in
+                HistoryCard(
+                    session: session,
+                    canEdit: store.state.activeWorkout == nil,
+                    onEdit: { edit(session) },
+                    onDelete: { pendingDeletion = session }
+                )
             }
-            .confirmationDialog("Delete this workout?", isPresented: isConfirmingDeletion, titleVisibility: .visible) {
-                Button("Delete", role: .destructive, action: deletePending)
-            } message: {
-                Text("It will be removed from your history on all devices.")
-            }
+        }
+        .confirmationDialog("Delete this workout?", isPresented: isConfirmingDeletion, titleVisibility: .visible) {
+            Button("Delete", role: .destructive, action: deletePending)
+        } message: {
+            Text("It will be removed from your history on all devices.")
         }
     }
 

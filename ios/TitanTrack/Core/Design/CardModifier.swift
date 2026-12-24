@@ -11,12 +11,12 @@ struct CardModifier: ViewModifier {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(fill, in: .rect(cornerRadius: Theme.cornerRadius))
+            // The shadow belongs to the fill, so text and charts inside never cast one.
+            .background(fill.shadow(.drop(color: .ink.opacity(0.12), radius: 16, y: 12)), in: .rect(cornerRadius: Theme.cornerRadius))
             .overlay {
                 RoundedRectangle(cornerRadius: Theme.cornerRadius)
                     .strokeBorder(border, lineWidth: 1)
             }
-            .shadow(color: .ink.opacity(0.12), radius: 16, y: 12)
     }
 }
 

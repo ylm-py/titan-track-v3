@@ -10,6 +10,8 @@ struct StatCell: View {
             Image(systemName: systemImage)
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Color.brand)
+                // Symbols differ in height; a shared height keeps the numbers level.
+                .frame(height: 18)
                 .accessibilityHidden(true)
             Text(value, format: .number)
                 .font(AppFont.mono(30, .semibold, relativeTo: .title))
@@ -24,7 +26,7 @@ struct StatCell: View {
                 .minimumScaleFactor(0.8)
         }
         .padding(Theme.spacing)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.surface)
         .accessibilityElement(children: .combine)
     }
