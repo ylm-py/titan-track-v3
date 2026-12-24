@@ -13,15 +13,19 @@ interface DemoExercise {
   startWeight: number;
   weeklyStep: number;
   reps: number;
+  drop?: number; // how many reps fewer the last set has (1); 0 makes the app suggest more weight
+  hasWarmup?: boolean;
 }
 
 // Some weights are odd on purpose (28.1, 41.3): their sums are not exact in binary, which
 // is what puts 4002.0000000005 on a chart when a number is not rounded.
+// The row reaches its target, so the app suggests more weight. The pushdown is stuck, so it
+// suggests less.
 const EXERCISES: DemoExercise[] = [
-  { id: '0025', name: 'barbell bench press', muscleGroup: 'Chest', target: 'pectorals', equipment: 'barbell', startWeight: 41.3, weeklyStep: 1.2, reps: 8 },
-  { id: '0861', name: 'cable seated row', muscleGroup: 'Back', target: 'upper back', equipment: 'cable', startWeight: 45, weeklyStep: 2.5, reps: 10 },
+  { id: '0025', name: 'barbell bench press', muscleGroup: 'Chest', target: 'pectorals', equipment: 'barbell', startWeight: 41.3, weeklyStep: 1.2, reps: 8, hasWarmup: true },
+  { id: '0861', name: 'cable seated row', muscleGroup: 'Back', target: 'upper back', equipment: 'cable', startWeight: 45, weeklyStep: 2.5, reps: 10, drop: 0 },
   { id: '0603', name: 'lever shoulder press', muscleGroup: 'Shoulders', target: 'delts', equipment: 'leverage machine', startWeight: 28.1, weeklyStep: 1.1, reps: 10 },
-  { id: '0201', name: 'cable pushdown', muscleGroup: 'Arms', target: 'triceps', equipment: 'cable', startWeight: 20, weeklyStep: 1, reps: 12 },
+  { id: '0201', name: 'cable pushdown', muscleGroup: 'Arms', target: 'triceps', equipment: 'cable', startWeight: 20, weeklyStep: 0, reps: 12 },
   { id: '0031', name: 'barbell curl', muscleGroup: 'Arms', target: 'biceps', equipment: 'barbell', startWeight: 22.3, weeklyStep: 0.7, reps: 10 },
   { id: '0739', name: 'sled 45° leg press', muscleGroup: 'Legs', target: 'glutes', equipment: 'sled machine', startWeight: 110, weeklyStep: 7.5, reps: 10 },
   { id: '0599', name: 'lever seated leg curl', muscleGroup: 'Legs', target: 'hamstrings', equipment: 'leverage machine', startWeight: 41.3, weeklyStep: 1.3, reps: 11 },
@@ -68,9 +72,12 @@ const workout = (today: Date, number: number, daysAgo: number): WorkoutSession =
     durationMinutes: 52 + number,
     exercises: exercisesOf(routine.exerciseIds).map((exercise, position) => {
       const weight = exercise.startWeight + exercise.weeklyStep * week;
-      const sets = [exercise.reps, exercise.reps, exercise.reps - 1].map((reps, set) => ({
+      const workingSets = [exercise.reps, exercise.reps, exercise.reps - (exercise.drop ?? 1)].map((reps, set) => ({
         id: `set_demo_${number}_${position}_${set}`, reps, weight, completed: true,
       }));
+      const sets = exercise.hasWarmup
+        ? [{ id: `set_demo_${number}_${position}_warmup`, reps: 10, weight: 20, completed: true, warmup: true }, ...workingSets]
+        : workingSets;
       return {
         id: `le_demo_${number}_${position}`,
         exerciseId: exercise.id,

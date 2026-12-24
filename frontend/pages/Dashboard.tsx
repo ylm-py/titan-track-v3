@@ -4,7 +4,7 @@ import { Play, Plus, History, ChevronRight, Flame, Dumbbell, ClipboardList, Tras
 import { useAppContext } from '../context/AppContext';
 import AnimatedNumber from '../components/AnimatedNumber';
 import type { WorkoutTemplate } from '../types';
-import { findTodaysWorkout, isWorkingSet } from '../utils/exercises';
+import { findTodaysWorkout, isWorkingSet, workSets } from '../utils/exercises';
 import WorkoutDoneCard from '../components/WorkoutDoneCard';
 
 const Dashboard: React.FC = () => {
@@ -272,7 +272,7 @@ const Dashboard: React.FC = () => {
                 <div className="text-right">
                   <p className="text-sm font-mono font-medium text-ink tabular-nums">{session.exercises.length} ex</p>
                   <p className="text-xs text-faint mt-1 font-mono tabular-nums">
-                    {session.exercises.reduce((acc, ex) => acc + ex.sets.length, 0)} sets
+                    {session.exercises.reduce((acc, ex) => acc + workSets(ex.sets).length, 0)} sets
                   </p>
                 </div>
               </button>

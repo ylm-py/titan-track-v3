@@ -9,6 +9,7 @@ export interface Exercise {
   category?: string;
   equipment?: string;
   target?: string;
+  secondaryMuscles?: string[];
   steps?: string[];
   attribution?: string;
 }
@@ -19,6 +20,7 @@ export interface WorkoutSet {
   weight: number;
   completed: boolean;
   missed?: boolean; // ticked with 0 reps: the lifter tried and couldn't do it; not counted
+  warmup?: boolean; // a lighter set before the real ones: logged, but never counted
 }
 
 // Coaching targets for one exercise in a routine. Every field is optional and left out

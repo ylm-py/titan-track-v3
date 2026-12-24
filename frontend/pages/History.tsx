@@ -1,9 +1,9 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Trash2, Edit2, Calendar, Clock, Dumbbell, Share2 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useExerciseCatalog } from '../context/ExerciseCatalogContext';
-import { getLoggedExerciseDetails, isWorkingSet } from '../utils/exercises';
+import { getLoggedExerciseDetails, isWorkingSet, workSets } from '../utils/exercises';
 import { shareWorkout } from '../services/share';
 import { WorkoutSession } from '../types';
 
@@ -104,13 +104,14 @@ const HistoryPage: React.FC = () => {
                 {session.exercises.map(ex => {
                   const exDetails = getLoggedExerciseDetails(ex, exercises);
                   const completedSets = ex.sets.filter(isWorkingSet).length;
+                  const plannedSets = workSets(ex.sets).length;
                   return (
                     <div key={ex.id} className="text-sm flex justify-between items-center">
-                      <span className="text-muted font-medium">
-                        {ex.sets.length}x {exDetails.name}
-                      </span>
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${completedSets === ex.sets.length ? 'bg-ok/10 text-ok' : 'bg-surface-2 text-muted'}`}>
-                        {completedSets}/{ex.sets.length} sets
+                      <Link to={`/exercises/${encodeURIComponent(ex.exerciseId)}`} className="text-muted font-medium hover:text-brand transition-colors">
+                        {plannedSets}x {exDetails.name}
+                      </Link>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${completedSets === plannedSets ? 'bg-ok/10 text-ok' : 'bg-surface-2 text-muted'}`}>
+                        {completedSets}/{plannedSets} sets
                       </span>
                     </div>
                   );
