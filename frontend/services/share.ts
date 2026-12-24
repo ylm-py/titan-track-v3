@@ -1,5 +1,6 @@
 import type { WorkoutSession, LoggedExercise, Exercise } from '../types';
 import { isWorkingSet } from '../utils/exercises';
+import { formatNumber } from '../utils/format';
 
 export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'unsupported';
 
@@ -33,7 +34,7 @@ export const buildSummary = (session: WorkoutSession, exercises: Exercise[]): Wo
     }
     const topSet = completed.reduce((best, set) =>
       set.weight > best.weight ? set : best, completed[0]);
-    lines.push(`${resolveName(loggedExercise, exercises)} — ${completed.length}×, top ${topSet.weight}kg × ${topSet.reps}`);
+    lines.push(`${resolveName(loggedExercise, exercises)} — ${completed.length}×, top ${formatNumber(topSet.weight, 2)}kg × ${topSet.reps}`);
   }
 
   return {

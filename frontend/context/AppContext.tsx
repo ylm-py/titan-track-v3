@@ -3,7 +3,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import type { AppState, UserProfile, WorkoutSession, WorkoutSet, WorkoutTemplate, TemplateExercise, BodyweightEntry, Exercise, Program } from '../types';
 import { loadState, saveStateLocal, syncStateRemote } from '../services/storage';
-import { addCatalogExerciseToSession, buildSessionFromTemplate, moveExerciseInSession, replaceExerciseInSession, templateFromSession } from '../utils/exercises';
+import { addCatalogExerciseToSession, addWarmupToSession, applyWeightInSession, buildSessionFromTemplate, moveExerciseInSession, replaceExerciseInSession, templateFromSession, toggleWarmupInSession, workSets } from '../utils/exercises';
 import { createEmptyProgram } from '../utils/starterPrograms';
 import { DEMO_USER } from '../dev/demoUser';
 import {
@@ -73,6 +73,9 @@ interface AppContextType extends AppState {
   addExerciseToWorkout: (exercise: Exercise) => void;
   updateSet: (exerciseId: string, setId: string, updates: Partial<WorkoutSet>) => void;
   addSet: (exerciseId: string) => void;
+  addWarmup: (exerciseId: string) => void;
+  toggleWarmup: (exerciseId: string, setId: string) => void;
+  applyWeight: (exerciseId: string, weight: number, reps?: number) => void;
   removeSet: (exerciseId: string, setId: string) => void;
   removeExercise: (exerciseId: string) => void;
   moveExercise: (exerciseId: string, delta: -1 | 1) => void;
@@ -402,7 +405,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const updatedExercises = prev.activeWorkout.exercises.map(ex => {
         if (ex.id !== exerciseId) return ex;
 
-        const lastSet = ex.sets.at(-1);
+        const lastSet = workSets(ex.sets).at(-1);
         const newSet: WorkoutSet = {
           id: `set_${Date.now()}`,
           reps: lastSet ? lastSet.reps : 0,
@@ -424,6 +427,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         }
       };
     });
+  }, []);
+
+  const addWarmup = useCallback((exerciseId: string) => {
+    setState(prev => (prev.activeWorkout
+      ? { ...prev, activeWorkout: addWarmupToSession(prev.activeWorkout, exerciseId) }
+      : prev));
+  }, []);
+
+  const toggleWarmup = useCallback((exerciseId: string, setId: string) => {
+    setState(prev => (prev.activeWorkout
+      ? { ...prev, activeWorkout: toggleWarmupInSession(prev.activeWorkout, exerciseId, setId) }
+      : prev));
+  }, []);
+
+  const applyWeight = useCallback((exerciseId: string, weight: number, reps?: number) => {
+    setState(prev => (prev.activeWorkout
+      ? { ...prev, activeWorkout: applyWeightInSession(prev.activeWorkout, exerciseId, weight, reps) }
+      : prev));
   }, []);
 
   const removeSet = useCallback((exerciseId: string, setId: string) => {
@@ -546,6 +567,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     addExerciseToWorkout,
     updateSet,
     addSet,
+    addWarmup,
+    toggleWarmup,
+    applyWeight,
     removeSet,
     removeExercise,
     moveExercise,
@@ -584,6 +608,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     addExerciseToWorkout,
     updateSet,
     addSet,
+    addWarmup,
+    toggleWarmup,
+    applyWeight,
     removeSet,
     removeExercise,
     moveExercise,

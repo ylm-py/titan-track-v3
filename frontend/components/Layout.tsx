@@ -1,5 +1,5 @@
-import React from 'react';
-import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import React, { useLayoutEffect, useRef } from 'react';
+import { Outlet, NavLink, useLocation, useNavigationType } from 'react-router-dom';
 import { Home, Dumbbell, Activity, User, Play, ClipboardList, History as HistoryIcon, CalendarDays } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import ThemeToggle from './ThemeToggle';
@@ -32,6 +32,16 @@ const Wordmark: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
 const Layout: React.FC = () => {
   const { activeWorkout } = useAppContext();
   const location = useLocation();
+  const navigationType = useNavigationType();
+  const mainRef = useRef<HTMLElement>(null);
+  const scrollPositions = useRef(new Map<string, number>());
+
+  // A new page opens at the top; going back returns to where you were in the workout.
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+    main.scrollTop = navigationType === 'POP' ? scrollPositions.current.get(location.key) ?? 0 : 0;
+  }, [location.key, navigationType]);
   const showBanner = Boolean(activeWorkout) && location.pathname !== '/workout';
 
   return (
@@ -48,6 +58,8 @@ const Layout: React.FC = () => {
       {/* Main Content Area */}
       {/* The only scroll container: pages must not add their own (nested scrolling gets stuck on iOS). */}
       <main
+        ref={mainRef}
+        onScroll={event => scrollPositions.current.set(location.key, event.currentTarget.scrollTop)}
         className={`flex-1 min-h-0 overflow-y-auto overscroll-contain md:pl-20 safe-x ${
           showBanner ? 'pb-[calc(11rem+env(safe-area-inset-bottom))] md:pb-24' : 'pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0'
         }`}

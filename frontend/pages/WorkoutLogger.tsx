@@ -1,13 +1,19 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Plus, Check, X, Trash2, ChevronLeft, Save, Trophy, ClipboardList, ArrowUp, ArrowDown, Repeat } from 'lucide-react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Plus, Check, X, Trash2, ChevronLeft, Save, Trophy, ClipboardList, ArrowUp, ArrowDown, Repeat, Flame, TrendingUp } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useExerciseCatalog } from '../context/ExerciseCatalogContext';
-import { getLoggedExerciseDetails, getExerciseStats, estimateOneRepMax, formatTarget } from '../utils/exercises';
+import { getLoggedExerciseDetails, getExerciseStats, estimateOneRepMax, formatTarget, isOpenSet, isWorkingSet, workSets } from '../utils/exercises';
+import { getExerciseEntries } from '../utils/exerciseHistory';
+import { suggestionChanges, suggestWeight } from '../utils/progression';
+import { weightConvention } from '../utils/weightConvention';
+import { formatNumber } from '../utils/format';
 import { showReminderNow } from '../services/notifications';
 import ExerciseBrowser from '../components/ExerciseBrowser';
 import RestTimer from '../components/RestTimer';
 import ExerciseGuide from '../components/ExerciseGuide';
+import SuggestionStrip from '../components/SuggestionStrip';
+import WeightNote from '../components/WeightNote';
 import type { Exercise, WorkoutSet } from '../types';
 
 const REST_SECONDS_KEY = 'titantrack-rest-seconds';
@@ -46,6 +52,9 @@ const WorkoutLogger: React.FC = () => {
     addExerciseToWorkout, 
     updateSet, 
     addSet, 
+    addWarmup,
+    toggleWarmup,
+    applyWeight,
     removeSet, 
     removeExercise, 
     moveExercise,
@@ -69,6 +78,20 @@ const WorkoutLogger: React.FC = () => {
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
   const [restRemaining, setRestRemaining] = useState(0);
   const restNotifiedRef = useRef(false);
+
+  // The exercise list opens at the top, where the best swaps are. Closing it returns to the
+  // same place in the workout.
+  const isBrowsing = isAddingExercise || replacingId !== null;
+  const placeInWorkout = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const main = document.querySelector('main');
+    if (!main || placeInWorkout.current === null) return;
+    main.scrollTop = isBrowsing ? 0 : placeInWorkout.current;
+  }, [isBrowsing]);
+
+  const rememberPlace = () => {
+    placeInWorkout.current = document.querySelector('main')?.scrollTop ?? null;
+  };
 
   // Rest countdown: tick while a rest is active, fire a chime/vibration/notification at zero.
   useEffect(() => {
@@ -220,7 +243,7 @@ const WorkoutLogger: React.FC = () => {
           </div>
         </header>
 
-        <ExerciseBrowser onSelect={handleReplaceExercise} selectedIds={activeWorkout.exercises.map(exercise => exercise.exerciseId)} />
+        <ExerciseBrowser onSelect={handleReplaceExercise} selectedIds={activeWorkout.exercises.map(exercise => exercise.exerciseId)} replacingId={current?.exerciseId} />
       </div>
     );
   }
@@ -292,7 +315,7 @@ const WorkoutLogger: React.FC = () => {
       </header>
 
       {!activeWorkout.isEditingPast && activeWorkout.exercises.length > 0 && (
-        <p className="text-xs text-faint mb-4">Couldn't do a set? Leave reps at 0 and tick it: it's marked missed and not counted.</p>
+        <p className="text-xs text-faint mb-4">Couldn't do a set? Leave reps at 0 and tick it: it's marked missed and not counted. Tap a set's number to make it a warm-up.</p>
       )}
 
       {/* Exercises List */}
@@ -306,7 +329,15 @@ const WorkoutLogger: React.FC = () => {
           activeWorkout.exercises.map((loggedEx, index) => {
             const exerciseDetails = getLoggedExerciseDetails(loggedEx, exercises);
             const stats = getExerciseStats(history, loggedEx.exerciseId, activeWorkout.id);
-            const hasPr = loggedEx.sets.some(set => set.completed && stats.bestOneRepMax > 0 && estimateOneRepMax(set.weight, set.reps) > stats.bestOneRepMax);
+            const isPr = (set: WorkoutSet) => isWorkingSet(set) && stats.bestOneRepMax > 0 && estimateOneRepMax(set.weight, set.reps) > stats.bestOneRepMax + 0.001;
+            const hasPr = loggedEx.sets.some(isPr);
+            const planned = workSets(loggedEx.sets);
+            const equipment = exercises.find(exercise => exercise.id === loggedEx.exerciseId)?.equipment ?? '';
+            const suggestion = activeWorkout.isEditingPast
+              ? null
+              : suggestWeight(getExerciseEntries(history, loggedEx.exerciseId, activeWorkout.id), loggedEx.target, equipment);
+            const showsSuggestion = suggestion !== null && planned.some(set => isOpenSet(set) && suggestionChanges(suggestion, set));
+            const nextSet = planned.find(isOpenSet) ?? planned.at(-1);
             const lastTopSet = [...stats.lastSets].sort((a, b) => estimateOneRepMax(b.weight, b.reps) - estimateOneRepMax(a.weight, a.reps))[0];
 
             return (
@@ -314,7 +345,10 @@ const WorkoutLogger: React.FC = () => {
                 {/* Exercise Header */}
                 <div className="flex justify-between items-center gap-2 p-4 border-b border-line bg-surface-2">
                   <h3 className="font-display font-bold text-brand text-lg uppercase tracking-wide min-w-0 truncate">
-                    {index + 1}. {exerciseDetails.name}
+                    <Link to={`/exercises/${encodeURIComponent(loggedEx.exerciseId)}`} title="Records and past workouts" className="hover:underline">
+                      {index + 1}. {exerciseDetails.name}
+                      <TrendingUp size={14} className="inline ml-1.5" />
+                    </Link>
                   </h3>
                   <div className="flex items-center gap-0.5 shrink-0">
                     {hasPr && (
@@ -341,7 +375,7 @@ const WorkoutLogger: React.FC = () => {
                       <ArrowDown size={17} />
                     </button>
                     <button
-                      onClick={() => setReplacingId(loggedEx.id)}
+                      onClick={() => { rememberPlace(); setReplacingId(loggedEx.id); }}
                       aria-label="Swap exercise"
                       title="Swap exercise"
                       className="text-faint hover:text-brand p-1.5 transition-colors cursor-pointer"
@@ -359,11 +393,19 @@ const WorkoutLogger: React.FC = () => {
                   </div>
                 </div>
 
-                {formatTarget(loggedEx.sets.length, loggedEx.target) && (
+                {formatTarget(planned.length, loggedEx.target) && (
                   <div className="px-4 py-2 text-sm text-ink border-b border-line bg-brand/5">
                     <span className="text-xs font-semibold uppercase tracking-wide text-brand mr-2">Target</span>
-                    {formatTarget(loggedEx.sets.length, loggedEx.target)}
+                    {formatTarget(planned.length, loggedEx.target)}
                   </div>
+                )}
+
+                {showsSuggestion && (
+                  <SuggestionStrip
+                    suggestion={suggestion}
+                    isMachine={weightConvention(equipment, exerciseDetails.name).kind === 'plain'}
+                    onUse={() => applyWeight(loggedEx.id, suggestion.weight, suggestion.kind === 'increase' ? suggestion.reps.lower : undefined)}
+                  />
                 )}
 
                 <ExerciseGuide
@@ -375,17 +417,18 @@ const WorkoutLogger: React.FC = () => {
                 {/* Previous performance */}
                 <div className="flex items-center justify-between gap-2 px-4 py-2 text-xs text-muted border-b border-line">
                   {lastTopSet ? (
-                    <span>Last: <span className="font-mono text-ink">{lastTopSet.weight}kg × {lastTopSet.reps}</span></span>
+                    <span>Last: <span className="font-mono text-ink">{formatNumber(lastTopSet.weight, 2)} kg × {lastTopSet.reps}</span></span>
                   ) : (
                     <span className="text-faint">First time logging this</span>
                   )}
                   {stats.bestOneRepMax > 0 && (
-                    <span>Best e1RM <span className="font-mono text-ink">{Math.round(stats.bestOneRepMax)}kg</span></span>
+                    <span>Best e1RM <span className="font-mono text-ink">{Math.round(stats.bestOneRepMax)} kg</span></span>
                   )}
                 </div>
 
                 {/* Sets Table */}
                 <div className="p-4">
+                  <WeightNote exerciseId={loggedEx.exerciseId} name={exerciseDetails.name} equipment={equipment} weight={nextSet?.weight ?? 0} key={loggedEx.exerciseId} />
                   <div className="grid grid-cols-[auto_1fr_1fr_auto] gap-4 mb-2 px-2 text-xs font-medium text-muted uppercase tracking-wider">
                     <div className="w-8 text-center">Set</div>
                     <div className="text-center">kg</div>
@@ -394,8 +437,10 @@ const WorkoutLogger: React.FC = () => {
                   </div>
 
                   <div className="space-y-2">
-                    {loggedEx.sets.map((set, setIndex) => {
-                      const setIsPr = set.completed && stats.bestOneRepMax > 0 && estimateOneRepMax(set.weight, set.reps) > stats.bestOneRepMax;
+                    {loggedEx.sets.map(set => {
+                      const setIsPr = isPr(set);
+                      // Warm-ups have no number, so set 1 is always the first real one.
+                      const label = set.warmup ? 'W' : String(planned.indexOf(set) + 1);
                       let setRowClasses = 'bg-canvas border border-transparent';
                       if (setIsPr) {
                         setRowClasses = 'bg-brand/10 border border-brand/40';
@@ -412,11 +457,21 @@ const WorkoutLogger: React.FC = () => {
                         <div className="w-8 text-center font-medium text-muted flex items-center justify-center gap-1">
                           <button 
                             onClick={() => removeSet(loggedEx.id, set.id)}
+                            aria-label={`Delete set ${label}`}
+                            title="Delete set"
                             className="text-faint hover:text-danger cursor-pointer"
                           >
                             <X size={12} />
                           </button>
-                          {setIndex + 1}
+                          <button
+                            type="button"
+                            onClick={() => toggleWarmup(loggedEx.id, set.id)}
+                            title={set.warmup ? 'Warm-up: not counted. Tap to count it.' : 'Mark as warm-up'}
+                            aria-label={set.warmup ? 'Warm-up. Count it as a normal set' : `Set ${label}. Mark as warm-up`}
+                            className={`min-w-4 cursor-pointer hover:text-brand transition-colors ${set.warmup ? 'text-brand font-bold' : ''}`}
+                          >
+                            {label}
+                          </button>
                         </div>
                         
                         <input
@@ -461,12 +516,20 @@ const WorkoutLogger: React.FC = () => {
                     })}
                   </div>
 
-                  <button
-                    onClick={() => addSet(loggedEx.id)}
-                    className="w-full mt-4 py-2 border border-dashed border-line text-muted rounded-lg hover:bg-canvas hover:text-ink transition-colors text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Plus size={16} /> Add Set
-                  </button>
+                  <div className="grid grid-cols-2 gap-2 mt-4">
+                    <button
+                      onClick={() => addWarmup(loggedEx.id)}
+                      className="py-2 border border-dashed border-line text-muted rounded-lg hover:bg-canvas hover:text-ink transition-colors text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Flame size={16} /> Add warm-up
+                    </button>
+                    <button
+                      onClick={() => addSet(loggedEx.id)}
+                      className="py-2 border border-dashed border-line text-muted rounded-lg hover:bg-canvas hover:text-ink transition-colors text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Plus size={16} /> Add Set
+                    </button>
+                  </div>
                   {loggedEx.sets.some(set => set.missed) && (
                     <p className="text-xs text-faint mt-2 text-center">Red sets were missed and don't count. Tap one again to undo.</p>
                   )}
@@ -480,7 +543,7 @@ const WorkoutLogger: React.FC = () => {
       {/* Bottom Actions */}
       <div className="mt-6 space-y-3">
         <button
-          onClick={() => setIsAddingExercise(true)}
+          onClick={() => { rememberPlace(); setIsAddingExercise(true); }}
           className="w-full bg-brand/10 text-brand border border-brand/20 hover:bg-brand/20 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
           <Plus size={20} /> Add Exercise

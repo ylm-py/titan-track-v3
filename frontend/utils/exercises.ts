@@ -45,6 +45,9 @@ export const parseCatalogExercise = (id: string, value: unknown): Exercise => {
     equipment: value.equipment,
     target: value.target,
     imageUrl,
+    secondaryMuscles: Array.isArray(value.secondary_muscles)
+      ? value.secondary_muscles.filter((muscle): muscle is string => typeof muscle === 'string')
+      : [],
     steps: Array.isArray(steps) ? steps.filter((step): step is string => typeof step === 'string') : [],
     attribution: typeof value.attribution === 'string' ? value.attribution : '',
   };
@@ -98,8 +101,14 @@ export const addCatalogExerciseToSession = (session: WorkoutSession | null, exer
 };
 
 // A set counts only when it was ticked with at least one rep. A set ticked at 0 reps
-// (older data) or marked as missed is not training volume and must not show as "last".
-export const isWorkingSet = (set: WorkoutSet): boolean => set.completed && set.reps > 0;
+// (older data), marked as missed or a warm-up is not training volume and must not show as "last".
+export const isWorkingSet = (set: WorkoutSet): boolean => set.completed && set.reps > 0 && !set.warmup;
+
+// The sets that are not warm-ups, done or not. This is the "4" in "4 × 5–7".
+export const workSets = (sets: WorkoutSet[]): WorkoutSet[] => sets.filter(set => !set.warmup);
+
+// Not ticked and not missed yet.
+export const isOpenSet = (set: WorkoutSet): boolean => !set.completed && !set.missed;
 
 // Local calendar-day key (avoids UTC drift from toISOString).
 export const localDateKey = (date: Date): string =>
@@ -138,10 +147,57 @@ export const replaceExerciseInSession = (session: WorkoutSession, loggedExercise
       exerciseId: exercise.id,
       name: exercise.name,
       muscleGroup: exercise.muscleGroup,
-      sets: freshSets(logged.sets.length),
+      sets: freshSets(workSets(logged.sets).length),
     })),
   };
 };
+
+const updateExercise = (
+  session: WorkoutSession,
+  loggedExerciseId: string,
+  update: (exercise: LoggedExercise) => LoggedExercise,
+): WorkoutSession => ({
+  ...session,
+  exercises: session.exercises.map(exercise => (exercise.id === loggedExerciseId ? update(exercise) : exercise)),
+});
+
+// Adds a warm-up after the other warm-ups, at about half of the first working weight.
+export const addWarmupToSession = (session: WorkoutSession, loggedExerciseId: string): WorkoutSession =>
+  updateExercise(session, loggedExerciseId, exercise => {
+    const half = (workSets(exercise.sets)[0]?.weight ?? 0) / 2;
+    const warmup: WorkoutSet = {
+      id: `set_${createId()}`, reps: 10, weight: Math.floor(half / 2.5) * 2.5, completed: false, warmup: true,
+    };
+    const position = exercise.sets.map(set => Boolean(set.warmup)).lastIndexOf(true) + 1;
+    return { ...exercise, sets: [...exercise.sets.slice(0, position), warmup, ...exercise.sets.slice(position)] };
+  });
+
+// Turns a set into a warm-up, or back into a set that counts. The field is removed
+// instead of set to undefined, which Firestore rejects.
+export const toggleWarmupInSession = (session: WorkoutSession, loggedExerciseId: string, setId: string): WorkoutSession =>
+  updateExercise(session, loggedExerciseId, exercise => ({
+    ...exercise,
+    sets: exercise.sets.map(set => {
+      if (set.id !== setId) return set;
+      if (!set.warmup) return { ...set, warmup: true };
+      const { warmup: _warmup, ...counted } = set;
+      return counted;
+    }),
+  }));
+
+// Puts a suggested weight in every working set that is still to do. With `reps`, a heavier
+// weight starts again at the bottom of the target.
+export const applyWeightInSession = (
+  session: WorkoutSession,
+  loggedExerciseId: string,
+  weight: number,
+  reps?: number,
+): WorkoutSession => updateExercise(session, loggedExerciseId, exercise => ({
+  ...exercise,
+  sets: exercise.sets.map(set => (
+    isOpenSet(set) && !set.warmup ? { ...set, weight, ...(reps === undefined ? {} : { reps }) } : set
+  )),
+}));
 
 // Epley formula: a quick estimate of a one-rep max from a working set.
 export const estimateOneRepMax = (weight: number, reps: number): number =>
@@ -255,7 +311,7 @@ export const templateFromSession = (
       exerciseId: loggedExercise.exerciseId,
       name: details.name,
       muscleGroup: details.muscleGroup,
-      targetSets: Math.max(1, loggedExercise.sets.length),
+      targetSets: Math.max(1, workSets(loggedExercise.sets).length),
       ...cleanTarget(loggedExercise.target ?? {}),
     };
   }),

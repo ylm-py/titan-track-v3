@@ -38,5 +38,18 @@ export const useExercisePhotos = (exerciseId: string): [string, string] | null =
   return folder ? photoUrls(folder) : null;
 };
 
+// The catalog IDs that have photos: the common exercises.
+export const useIllustratedIds = (): Set<string> => {
+  const [ids, setIds] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    let active = true;
+    loadPhotoMap().then(map => {
+      if (active) setIds(new Set(Object.keys(map)));
+    });
+    return () => { active = false; };
+  }, []);
+  return ids;
+};
+
 export const youtubeSearchUrl = (exerciseName: string): string =>
   `https://www.youtube.com/results?search_query=${encodeURIComponent(`${exerciseName} exercise form`)}`;
