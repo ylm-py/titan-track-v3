@@ -11,6 +11,7 @@ struct StatBand: View {
             StatCell(title: "Sets logged", value: sets, systemImage: "play")
             StatCell(title: "This week", value: WorkoutHistory.workoutsThisWeek(in: history), systemImage: "flame")
         }
+        .fixedSize(horizontal: false, vertical: true)
         .background(Color.line)
         .clipShape(.rect(cornerRadius: Theme.cornerRadius))
         .overlay {

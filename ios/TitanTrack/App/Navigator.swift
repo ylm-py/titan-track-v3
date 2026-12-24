@@ -5,9 +5,16 @@ import Foundation
 final class Navigator {
     var selectedTab = AppTab.today
     var isWorkoutPresented = false
+    var progressSection = ProgressSection.analytics
 
     func openWorkout() {
         isWorkoutPresented = true
+    }
+
+    /// Opens the past workouts in the Progress tab.
+    func openHistory() {
+        progressSection = .history
+        selectedTab = .progress
     }
 
     /// Handles `titantrack://workout` from the widget and the Live Activity.

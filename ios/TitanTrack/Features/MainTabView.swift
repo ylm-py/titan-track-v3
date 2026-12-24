@@ -17,8 +17,8 @@ struct MainTabView: View {
             Tab("Routines", systemImage: "list.bullet.clipboard", value: AppTab.routines) {
                 RoutinesView()
             }
-            Tab("History", systemImage: "clock.arrow.circlepath", value: AppTab.history) {
-                HistoryView()
+            Tab("Progress", systemImage: "chart.bar.xaxis", value: AppTab.progress) {
+                ProgressScreen()
             }
             Tab("Profile", systemImage: "person", value: AppTab.profile) {
                 ProfileView()

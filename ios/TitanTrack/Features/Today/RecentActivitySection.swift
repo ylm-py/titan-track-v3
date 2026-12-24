@@ -8,13 +8,13 @@ struct RecentActivitySection: View {
     var body: some View {
         let recent = Array(store.state.history.sorted { $0.startDate > $1.startDate }.prefix(3))
         VStack(alignment: .leading, spacing: Theme.spacing) {
-            SectionTitle(title: "Recent activity", actionTitle: "View all", action: openHistory)
+            SectionTitle(title: "Recent activity", actionTitle: "View all", action: navigator.openHistory)
             if recent.isEmpty {
                 EmptyCard(systemImage: "clock.arrow.circlepath", title: "No workouts logged yet.", message: "Start a workout to build your history.")
             } else {
                 VStack(spacing: 12) {
                     ForEach(recent) { session in
-                        Button(action: openHistory) {
+                        Button(action: navigator.openHistory) {
                             RecentWorkoutRow(session: session)
                         }
                         .buttonStyle(.press)
@@ -22,9 +22,5 @@ struct RecentActivitySection: View {
                 }
             }
         }
-    }
-
-    private func openHistory() {
-        navigator.selectedTab = .history
     }
 }

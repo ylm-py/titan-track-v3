@@ -12,7 +12,7 @@ struct TodayPlanSection: View {
         VStack(alignment: .leading, spacing: Theme.spacing) {
             SectionTitle(title: "Today's plan", actionTitle: "View week", action: openPlan)
             if let done = WorkoutHistory.todaysWorkout(in: state.history) {
-                WorkoutDoneCard(session: done, onOpen: openHistory)
+                WorkoutDoneCard(session: done, onOpen: navigator.openHistory)
             } else if let planned {
                 PlannedRoutineCard(programName: state.program?.name ?? "", template: planned, onStart: onStart)
             } else {
@@ -23,9 +23,5 @@ struct TodayPlanSection: View {
 
     private func openPlan() {
         navigator.selectedTab = .plan
-    }
-
-    private func openHistory() {
-        navigator.selectedTab = .history
     }
 }
