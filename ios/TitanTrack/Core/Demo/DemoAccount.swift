@@ -12,11 +12,14 @@ nonisolated enum DemoAccount {
 
     /// Some weights are odd on purpose (28.1, 41.3): their sums are not exact in binary,
     /// which is what puts 4002.0000000005 on a chart when a number is not rounded.
+    ///
+    /// The row reaches its target, so the app suggests more weight. The pushdown is stuck,
+    /// so it suggests less.
     static let exercises = [
-        DemoExercise(id: "0025", name: "barbell bench press", muscleGroup: "Chest", target: "pectorals", secondary: ["triceps", "shoulders"], equipment: "barbell", startWeight: 41.3, weeklyStep: 1.2, reps: 8),
-        DemoExercise(id: "0861", name: "cable seated row", muscleGroup: "Back", target: "upper back", secondary: ["biceps", "forearms"], equipment: "cable", startWeight: 45, weeklyStep: 2.5, reps: 10),
+        DemoExercise(id: "0025", name: "barbell bench press", muscleGroup: "Chest", target: "pectorals", secondary: ["triceps", "shoulders"], equipment: "barbell", startWeight: 41.3, weeklyStep: 1.2, reps: 8, hasWarmup: true),
+        DemoExercise(id: "0861", name: "cable seated row", muscleGroup: "Back", target: "upper back", secondary: ["biceps", "forearms"], equipment: "cable", startWeight: 45, weeklyStep: 2.5, reps: 10, drop: 0),
         DemoExercise(id: "0603", name: "lever shoulder press", muscleGroup: "Shoulders", target: "delts", secondary: ["triceps", "chest"], equipment: "leverage machine", startWeight: 28.1, weeklyStep: 1.1, reps: 10),
-        DemoExercise(id: "0201", name: "cable pushdown", muscleGroup: "Arms", target: "triceps", secondary: ["forearms"], equipment: "cable", startWeight: 20, weeklyStep: 1, reps: 12),
+        DemoExercise(id: "0201", name: "cable pushdown", muscleGroup: "Arms", target: "triceps", secondary: ["forearms"], equipment: "cable", startWeight: 20, weeklyStep: 0, reps: 12),
         DemoExercise(id: "0031", name: "barbell curl", muscleGroup: "Arms", target: "biceps", secondary: ["forearms"], equipment: "barbell", startWeight: 22.3, weeklyStep: 0.7, reps: 10),
         DemoExercise(id: "0739", name: "sled 45° leg press", muscleGroup: "Legs", target: "glutes", secondary: ["quadriceps", "hamstrings", "calves"], equipment: "sled machine", startWeight: 110, weeklyStep: 7.5, reps: 10),
         DemoExercise(id: "0599", name: "lever seated leg curl", muscleGroup: "Legs", target: "hamstrings", secondary: ["calves"], equipment: "leverage machine", startWeight: 41.3, weeklyStep: 1.3, reps: 11),
@@ -66,8 +69,11 @@ nonisolated enum DemoAccount {
         let isLatest = number == workoutDays.count - 1
         let logged = routine.exerciseIDs.compactMap { id in exercises.first { $0.id == id } }.enumerated().map { position, exercise in
             let weight = exercise.startWeight + exercise.weeklyStep * week
-            var sets = [exercise.reps, exercise.reps, exercise.reps - 1].enumerated().map { set, reps in
+            var sets = [exercise.reps, exercise.reps, exercise.reps - exercise.drop].enumerated().map { set, reps in
                 WorkoutSet(id: "set_demo_\(number)_\(position)_\(set)", reps: reps, weight: weight, completed: true)
+            }
+            if exercise.hasWarmup {
+                sets.insert(WorkoutSet(id: "set_demo_\(number)_\(position)_warmup", reps: 10, weight: 20, completed: true, warmup: true), at: 0)
             }
             if isLatest, position == 0 {
                 // One failed set, to check that it never counts.

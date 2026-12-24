@@ -6,14 +6,15 @@ struct HistoryExerciseLine: View {
 
     var body: some View {
         let working = exercise.sets.count(where: \.isWorking)
-        let complete = working == exercise.sets.count
+        let planned = exercise.workSets.count
+        let complete = working == planned
         HStack {
-            Text("\(exercise.sets.count)x \(exercise.displayName)")
+            Text("\(planned)x \(exercise.displayName)")
                 .font(AppFont.body(14, .medium, relativeTo: .subheadline))
                 .foregroundStyle(Color.muted)
                 .lineLimit(1)
             Spacer()
-            Text("\(working)/\(exercise.sets.count) sets")
+            Text("\(working)/\(planned) sets")
                 .font(AppFont.body(12, relativeTo: .caption))
                 .foregroundStyle(complete ? Color.ok : Color.muted)
                 .padding(.horizontal, 8)

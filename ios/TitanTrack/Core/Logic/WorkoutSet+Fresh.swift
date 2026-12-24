@@ -12,6 +12,12 @@ nonisolated extension WorkoutSet {
         }
     }
 
+    /// The sets of a new workout: last time's warm-ups, then `count` working sets.
+    static func starting(count: Int, from last: ExerciseLogEntry?) -> [WorkoutSet] {
+        let warmups = (last?.warmups ?? []).map { WorkoutSet(reps: $0.reps, weight: $0.weight, warmup: true) }
+        return warmups + fresh(count: count, copying: last?.sets ?? [])
+    }
+
     /// True when this set is better than `other`: more weight, or the same weight for more reps.
     func beats(_ other: WorkoutSet) -> Bool {
         weight > other.weight || (weight == other.weight && reps > other.reps)

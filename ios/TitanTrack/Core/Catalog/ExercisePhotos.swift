@@ -13,6 +13,10 @@ nonisolated enum ExercisePhotos {
         return mapping
     }()
 
+    static func hasPhotos(for exerciseID: String) -> Bool {
+        folders[exerciseID] != nil
+    }
+
     /// The start and end position photos, or an empty list when there is no match.
     static func urls(for exerciseID: String) -> [URL] {
         guard let folder = folders[exerciseID] else { return [] }

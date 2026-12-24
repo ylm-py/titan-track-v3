@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Exercise name in orange capitals with move, swap and remove buttons.
+/// Exercise name in orange capitals, which opens its records, with move, swap and remove
+/// buttons.
 struct ExerciseCardHeader: View {
     let exercise: LoggedExercise
     let position: ExercisePosition
@@ -8,12 +9,23 @@ struct ExerciseCardHeader: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            Text(exercise.displayName.uppercased())
-                .font(AppFont.display(19, .bold, relativeTo: .headline))
+            Button { onAction(.showDetails) } label: {
+                HStack(spacing: 6) {
+                    Text(exercise.displayName.uppercased())
+                        .font(AppFont.display(19, .bold, relativeTo: .headline))
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                    Image(systemName: "chart.line.uptrend.xyaxis")
+                        .font(.system(size: 13, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
                 .foregroundStyle(Color.brand)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityHint("Shows records and past workouts")
             HeaderIconButton(title: "Move up", systemImage: "arrow.up") { onAction(.moveUp) }
                 .disabled(position.isFirst)
             HeaderIconButton(title: "Move down", systemImage: "arrow.down") { onAction(.moveDown) }

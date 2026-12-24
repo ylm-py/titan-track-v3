@@ -24,9 +24,13 @@ struct SessionDetailView: View {
                 .listRowBackground(Color.surface)
                 ForEach(session.exercises) { exercise in
                     Section {
-                        ForEach(exercise.sets.enumerated(), id: \.element.id) { index, set in
-                            PastSetRow(number: index + 1, set: set)
+                        let workIDs = exercise.workSets.map(\.id)
+                        ForEach(exercise.sets) { set in
+                            PastSetRow(number: workIDs.firstIndex(of: set.id).map { $0 + 1 }, set: set)
                         }
+                        NavigationLink("Records and past workouts", value: ExerciseRoute(exercise))
+                            .font(AppFont.body(15, .medium, relativeTo: .subheadline))
+                            .foregroundStyle(Color.brand)
                     } header: {
                         HStack(spacing: 12) {
                             BodyMapPair(levels: catalog.activation(for: exercise.exerciseId, group: exercise.muscleGroup).levels, height: 52)

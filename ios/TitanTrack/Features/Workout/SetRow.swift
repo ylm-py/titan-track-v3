@@ -4,18 +4,22 @@ import SwiftUI
 /// missed, like the website.
 ///
 /// Ticking with reps marks it done and starts the rest. Ticking at 0 reps marks it
-/// missed: it stays in the log but never counts. Tap again to undo.
+/// missed: it stays in the log but never counts. Tap again to undo. Warm-ups show a W
+/// instead of a number.
 struct SetRow: View {
     static let numberWidth = 28.0
     static let previousWidth = 58.0
     static let buttonSize = 44.0
 
-    let number: Int
+    /// Nil for a warm-up.
+    let number: Int?
     let set: WorkoutSet
     let previous: WorkoutSet?
+    let isRecord: Bool
     let canDelete: Bool
     var focusedField: FocusState<SetField?>.Binding
     let onToggle: () -> Void
+    let onToggleWarmup: () -> Void
     let onDelete: () -> Void
     let onEdit: (Int, Double) -> Void
 
@@ -23,21 +27,25 @@ struct SetRow: View {
     @State private var reps: Int
 
     init(
-        number: Int,
+        number: Int?,
         set: WorkoutSet,
         previous: WorkoutSet?,
+        isRecord: Bool,
         canDelete: Bool,
         focusedField: FocusState<SetField?>.Binding,
         onToggle: @escaping () -> Void,
+        onToggleWarmup: @escaping () -> Void,
         onDelete: @escaping () -> Void,
         onEdit: @escaping (Int, Double) -> Void
     ) {
         self.number = number
         self.set = set
         self.previous = previous
+        self.isRecord = isRecord
         self.canDelete = canDelete
         self.focusedField = focusedField
         self.onToggle = onToggle
+        self.onToggleWarmup = onToggleWarmup
         self.onDelete = onDelete
         self.onEdit = onEdit
         _weight = State(initialValue: set.weight)
@@ -47,22 +55,27 @@ struct SetRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Menu {
-                Button("Delete set \(number)", systemImage: "trash", role: .destructive, action: onDelete)
+                Button(
+                    set.isWarmup ? "Count as a normal set" : "Mark as warm-up",
+                    systemImage: set.isWarmup ? "number" : "flame",
+                    action: onToggleWarmup
+                )
+                Button("Delete \(name)", systemImage: "trash", role: .destructive, action: onDelete)
                     .disabled(canDelete == false)
             } label: {
-                Text("\(number)")
-                    .font(AppFont.body(16, .medium))
-                    .foregroundStyle(Color.muted)
+                Text(number.map(String.init) ?? "W")
+                    .font(AppFont.body(16, set.isWarmup ? .bold : .medium))
+                    .foregroundStyle(set.isWarmup ? Color.brand : Color.muted)
                     .frame(width: Self.numberWidth, height: Self.buttonSize)
             }
-            .accessibilityLabel("Set \(number) options")
+            .accessibilityLabel("Options for \(name)")
 
             PreviousSetText(previous: previous, current: set)
                 .frame(width: Self.previousWidth)
 
-            DecimalField(title: "Weight for set \(number)", value: $weight)
+            DecimalField(title: "Weight for \(name)", value: $weight)
                 .focused(focusedField, equals: .weight(set.id))
-            NumberField(title: "Reps for set \(number)", value: $reps)
+            NumberField(title: "Reps for \(name)", value: $reps)
                 .focused(focusedField, equals: .reps(set.id))
 
             Button(toggleLabel, systemImage: set.isMissed ? "xmark" : "checkmark", action: onToggle)
@@ -74,6 +87,15 @@ struct SetRow: View {
                 .overlay {
                     if set.completed == false && set.isMissed == false {
                         RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line, lineWidth: 1)
+                    }
+                }
+                .overlay(alignment: .topTrailing) {
+                    if isRecord {
+                        Image(systemName: "trophy.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Color.brand)
+                            .offset(x: 5, y: -6)
+                            .accessibilityLabel("New record")
                     }
                 }
                 .sensoryFeedback(.impact(weight: .light), trigger: set.completed)
@@ -98,11 +120,11 @@ struct SetRow: View {
     }
 
     private var rowFill: Color {
-        if set.completed { .ok.opacity(0.1) } else if set.isMissed { .danger.opacity(0.1) } else { .canvas }
+        if isRecord { .brand.opacity(0.1) } else if set.completed { .ok.opacity(0.1) } else if set.isMissed { .danger.opacity(0.1) } else { .canvas }
     }
 
     private var rowBorder: Color {
-        if set.completed { .ok.opacity(0.3) } else if set.isMissed { .danger.opacity(0.3) } else { .clear }
+        if isRecord { .brand.opacity(0.4) } else if set.completed { .ok.opacity(0.3) } else if set.isMissed { .danger.opacity(0.3) } else { .clear }
     }
 
     private var toggleFill: Color {
@@ -110,6 +132,10 @@ struct SetRow: View {
     }
 
     private var toggleLabel: String {
-        if set.completed { "Set \(number) done. Tap to undo" } else if set.isMissed { "Set \(number) missed. Tap to undo" } else { "Mark set \(number) done" }
+        if set.completed { "\(name.capitalized) done. Tap to undo" } else if set.isMissed { "\(name.capitalized) missed. Tap to undo" } else { "Mark \(name) done" }
+    }
+
+    private var name: String {
+        number.map { "set \($0)" } ?? "warm-up"
     }
 }

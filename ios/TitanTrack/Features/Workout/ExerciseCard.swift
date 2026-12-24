@@ -11,13 +11,23 @@ struct ExerciseCard: View {
     let onAction: (ExerciseAction) -> Void
 
     var body: some View {
-        let previous = WorkoutHistory.lastSets(for: exercise.exerciseId, in: store.state.history, excluding: store.state.activeWorkout?.id)
+        let history = ExerciseHistory(exerciseID: exercise.exerciseId, sessions: store.state.history, excluding: store.state.activeWorkout?.id)
+        let previous = history.entries.first?.sets ?? []
+        let equipment = catalog.exercise(withID: exercise.exerciseId)?.equipment ?? ""
         VStack(spacing: 0) {
             ExerciseCardHeader(exercise: exercise, position: position, onAction: onAction)
             Divider().overlay(Color.line)
-            let target = TargetFormatter.summary(sets: exercise.sets.count, target: exercise.target)
+            let target = TargetFormatter.summary(sets: exercise.workSets.count, target: exercise.target)
             if target.isEmpty == false {
                 TargetStrip(text: target)
+                Divider().overlay(Color.line)
+            }
+            if let suggestion = suggestion(from: history, equipment: equipment) {
+                SuggestionStrip(
+                    suggestion: suggestion,
+                    isMachine: WeightConvention(equipment: equipment, name: exercise.displayName) == .plain && equipment != "body weight",
+                    onUse: { onAction(.apply(suggestion)) }
+                )
                 Divider().overlay(Color.line)
             }
             let drawing = ExerciseDrawings.assetName(for: exercise.exerciseId)
@@ -32,6 +42,7 @@ struct ExerciseCard: View {
                 VStack(alignment: .leading, spacing: 6) {
                     MuscleNames(activation: activation)
                     LastTimeText(sets: previous)
+                    BestText(history: history, sets: exercise.sets)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -42,8 +53,15 @@ struct ExerciseCard: View {
                 .padding(.horizontal, Theme.spacing)
                 .padding(.vertical, 10)
             Divider().overlay(Color.line)
-            SetGrid(exercise: exercise, previous: previous, focusedField: focusedField, onAction: onAction)
-                .padding(Theme.spacing)
+            VStack(spacing: Theme.smallSpacing) {
+                WeightNote(
+                    exerciseID: exercise.exerciseId,
+                    convention: WeightConvention(equipment: equipment, name: exercise.displayName),
+                    weight: (exercise.nextSet ?? exercise.workSets.last)?.weight ?? 0
+                )
+                SetGrid(exercise: exercise, history: history, focusedField: focusedField, onAction: onAction)
+            }
+            .padding(Theme.spacing)
         }
         .background(Color.surface)
         .clipShape(.rect(cornerRadius: Theme.cornerRadius))
@@ -51,5 +69,13 @@ struct ExerciseCard: View {
             RoundedRectangle(cornerRadius: Theme.cornerRadius).strokeBorder(Color.line, lineWidth: 1)
         }
         .shadow(color: .ink.opacity(0.12), radius: 16, y: 12)
+    }
+
+    /// Only for a live workout, and only while a set could still use it.
+    private func suggestion(from history: ExerciseHistory, equipment: String) -> WeightSuggestion? {
+        guard store.state.activeWorkout?.isEditingPast != true,
+              let suggestion = WeightSuggestion(history: history, target: exercise.target, equipment: equipment),
+              exercise.workSets.contains(where: { $0.isOpen && suggestion.changes($0) }) else { return nil }
+        return suggestion
     }
 }
