@@ -6,6 +6,7 @@ struct StatBox: View {
     @Binding var value: Double
     let unit: String
     let isEditing: Bool
+    var decimals = 0...1
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -24,7 +25,7 @@ struct StatBox: View {
                         RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line, lineWidth: 1)
                     }
             } else {
-                Text("\(Text(value.formatted(.number.precision(.fractionLength(0...1)))).font(AppFont.mono(24, .bold)).foregroundStyle(Color.ink)) \(Text(unit).font(AppFont.body(14)).foregroundStyle(Color.faint))")
+                Text("\(Text(value.formatted(.number.precision(.fractionLength(decimals)))).font(AppFont.mono(24, .bold)).foregroundStyle(Color.ink)) \(Text(unit).font(AppFont.body(14)).foregroundStyle(Color.faint))")
             }
         }
         .padding(Theme.spacing)

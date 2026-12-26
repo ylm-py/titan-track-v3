@@ -14,6 +14,20 @@ nonisolated enum WeightFormat {
         "\(number(value, maxDecimals: 2)) kg"
     }
 
+    /// "70.20 kg": always two decimals, so weigh-ins line up and small changes show.
+    static func bodyweight(_ value: Double) -> String {
+        "\(bodyweightNumber(value)) kg"
+    }
+
+    static func bodyweightNumber(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(2)).grouping(.never))
+    }
+
+    /// "+0.25", "-0.10" or "0.00".
+    static func change(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(2)).sign(strategy: .always(includingZero: false)))
+    }
+
     /// One decimal at most, no trailing zeros.
     static func number(_ value: Double, maxDecimals: Int = 1) -> String {
         value.formatted(.number.precision(.fractionLength(0...maxDecimals)))
