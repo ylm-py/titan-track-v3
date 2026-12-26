@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { User, Settings, Bell, Save, Cloud, CloudOff, CheckCircle2, LogOut, Scale, Plus, Trash2, Send } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { isFirebaseConfigured } from '../services/firebase';
+import { formatBodyweight } from '../utils/format';
 import {
   loadReminderSettings,
   saveReminderSettings,
@@ -224,7 +225,7 @@ const Profile: React.FC = () => {
                   {new Date(entry.date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                 </span>
                 <div className="flex items-center gap-3">
-                  <span className="font-mono font-bold text-ink">{entry.weight} kg</span>
+                  <span className="font-mono font-bold text-ink">{formatBodyweight(entry.weight)}</span>
                   <button
                     onClick={() => deleteBodyweightEntry(entry.id)}
                     aria-label="Delete weight entry"

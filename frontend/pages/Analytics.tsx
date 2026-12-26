@@ -6,7 +6,7 @@ import { Activity, TrendingUp, Calendar } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useExerciseCatalog } from '../context/ExerciseCatalogContext';
 import { getLoggedExerciseDetails, isWorkingSet } from '../utils/exercises';
-import { formatCompact, formatKg, formatNumber } from '../utils/format';
+import { formatBodyweight, formatCompact, formatKg, formatNumber } from '../utils/format';
 
 const CHART_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4'];
 
@@ -170,7 +170,7 @@ const Analytics: React.FC = () => {
                 <Tooltip
                   contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#f8fafc', borderRadius: '8px' }}
                   itemStyle={{ color: '#10b981' }}
-                  formatter={(value) => [formatKg(Number(value ?? 0)), 'Weight']}
+                  formatter={(value) => [formatBodyweight(Number(value ?? 0)), 'Weight']}
                 />
                 <Line type="monotone" dataKey="weight" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981', strokeWidth: 0 }} activeDot={{ r: 6 }} />
               </LineChart>
