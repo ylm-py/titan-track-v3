@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The profile, laid out like the website: user card, body stats, training settings
-/// and the account.
+/// The profile, laid out like the website: user card, body stats, weigh-ins, training
+/// settings and the account.
 struct ProfileView: View {
     @Environment(AuthService.self) private var auth
     @Environment(StateStore.self) private var store
@@ -23,6 +23,7 @@ struct ProfileView: View {
                         }
                         UserCard(name: $draft.name, isEditing: isEditing, email: email)
                         BodyStatsGrid(profile: $draft, isEditing: isEditing)
+                        BodyweightLogCard()
                         TrainingSettingsCard(onRemindersChanged: remindersChanged, onTimeChanged: timeChanged)
                         ExerciseListCard()
                     }
@@ -30,9 +31,18 @@ struct ProfileView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
             }
-            .onChange(of: store.state.profile, initial: true) { _, profile in
-                if isEditing == false, let profile {
+            .navigationDestination(for: ProfileRoute.self) { route in
+                switch route {
+                case .weighIns: WeighInsView()
+                }
+            }
+            .onChange(of: store.state.profile, initial: true) { old, profile in
+                guard let profile else { return }
+                if isEditing == false {
                     draft = profile
+                } else if old?.weight != profile.weight {
+                    // Logged below while editing: saving must not bring the old weight back.
+                    draft.weight = profile.weight
                 }
             }
         }
@@ -46,14 +56,15 @@ struct ProfileView: View {
         isEditing = true
     }
 
-    /// Also logs the weight in the bodyweight history when it changed, like the web.
+    /// A changed weight is also logged as today's weigh-in.
     private func save() {
         let profile = draft
         store.update { state in
-            if state.profile?.weight != profile.weight, profile.weight > 0 {
-                state.bodyweightLog.append(BodyweightEntry(id: RecordID.make("bw"), date: ISODate.string(from: .now), weight: profile.weight))
-            }
+            let hasNewWeight = state.profile?.weight != profile.weight
             state.profile = profile
+            if hasNewWeight {
+                state.logBodyweight(profile.weight, on: .now)
+            }
         }
         isEditing = false
     }

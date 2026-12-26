@@ -40,7 +40,7 @@ nonisolated enum DemoAccount {
 
     /// Days before today, oldest first. Two workouts share a day; today is still open.
     private static let workoutDays = [32, 30, 28, 25, 23, 21, 18, 16, 14, 11, 9, 7, 4, 2, 2]
-    private static let weighIns: [(daysAgo: Int, weight: Double)] = [(33, 68.4), (26, 68.9), (20, 69.1), (12, 69.7), (6, 69.6), (1, 70.2)]
+    private static let weighIns: [(daysAgo: Int, weight: Double)] = [(33, 68.35), (26, 68.9), (20, 69.15), (12, 69.7), (6, 69.55), (1, 70.2)]
 
     static var catalog: [Exercise] {
         exercises.map {

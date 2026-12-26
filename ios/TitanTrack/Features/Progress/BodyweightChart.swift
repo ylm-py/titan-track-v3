@@ -14,7 +14,7 @@ struct BodyweightChart: View {
                 ChartReadout(
                     title: shown.id == points.last?.id ? "Latest weigh-in" : "Weigh-in",
                     detail: shown.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)),
-                    value: WeightFormat.kilograms(shown.weight)
+                    value: WeightFormat.bodyweight(shown.weight)
                 )
             }
             Chart(points) { point in
@@ -26,7 +26,7 @@ struct BodyweightChart: View {
                     .symbolSize(point.id == shown?.id ? 120 : 50)
                     .foregroundStyle(Color.ok)
                     .accessibilityLabel(point.date.formatted(date: .abbreviated, time: .omitted))
-                    .accessibilityValue(WeightFormat.kilograms(point.weight))
+                    .accessibilityValue(WeightFormat.bodyweight(point.weight))
             }
             .chartYScale(domain: (weights.min() ?? 0) - 2 ... (weights.max() ?? 0) + 2)
             .chartXScale(range: .plotDimension(padding: 20))

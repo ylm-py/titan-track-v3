@@ -55,10 +55,14 @@ nonisolated enum WorkoutAnalytics {
 
     /// Logged bodyweights, oldest first. Entries with an unreadable date are skipped.
     static func weightPoints(in log: [BodyweightEntry]) -> [WeightPoint] {
-        log
+        var points = log
             .compactMap { entry in
                 ISODate.date(from: entry.date).map { WeightPoint(id: entry.id, date: $0, weight: entry.weight) }
             }
             .sorted { $0.date < $1.date }
+        for index in points.indices.dropFirst() {
+            points[index].change = points[index].weight - points[index - 1].weight
+        }
+        return points
     }
 }

@@ -12,11 +12,11 @@ struct BodyStatsGrid: View {
                 StatBox(title: "Height", value: $profile.height, unit: "cm", isEditing: isEditing)
             }
             GridRow {
-                StatBox(title: "Weight", value: $profile.weight, unit: "kg", isEditing: isEditing)
+                StatBox(title: "Weight", value: $profile.weight, unit: "kg", isEditing: isEditing, decimals: 2...2)
                 BMIBox(height: profile.height, weight: profile.weight)
             }
             GridRow {
-                StatBox(title: "Goal weight", value: $profile.goalWeight, unit: "kg", isEditing: isEditing)
+                StatBox(title: "Goal weight", value: $profile.goalWeight, unit: "kg", isEditing: isEditing, decimals: 0...2)
                     .gridCellColumns(2)
             }
         }
