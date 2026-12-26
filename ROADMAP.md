@@ -17,7 +17,7 @@ What's done and what I want to build next. "Next" is in order, "Later" is not. N
 - Swaps for the same muscle first, and only for the equipment my gym has
 - "How to do it": start and end position, steps and a form video link
 - Weekly plan with today's routine on the home screen
-- Editing past workouts, bodyweight log and chart
+- Editing past workouts, bodyweight log with two decimals and chart
 - Analytics: total volume, volume per workout, sets per muscle group
 - Email and Google sign-in, Firestore sync, offline use, reminders
 
@@ -30,6 +30,7 @@ What's done and what I want to build next. "Next" is in order, "Later" is not. N
 ### iPhone only
 
 - Sets start with last time's weight and reps
+- Weigh-ins for any past day, with editing and the change since the last one
 - Muscle map on exercises, routines and plan, and a weekly map of sets per muscle
 - Drawings of the start and end position for 27 exercises
 - Live Activity with rest controls, Home Screen and Lock Screen widget, rest timer notifications
@@ -41,6 +42,7 @@ What's done and what I want to build next. "Next" is in order, "Later" is not. N
 ### Small ones
 
 - Website: start sets from last time, like the iPhone
+- Website: weigh-ins for a past day, like the iPhone
 - Website: keep the exercise list in the browser instead of downloading it on every visit
 - iPhone: starter programs, month calendar and streak
 - Goal line on the bodyweight chart
