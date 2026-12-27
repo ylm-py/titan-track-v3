@@ -52,6 +52,13 @@ final class ExerciseCatalog {
         exercise(withID: exerciseID)?.activation ?? MuscleActivation(group: group)
     }
 
+    /// "Hamstrings · Machine", or only the muscle until the catalog is loaded.
+    func muscleAndEquipment(of exercise: TemplateExercise) -> String {
+        let muscle = activation(for: exercise.exerciseId, group: exercise.muscleGroup).mainName
+        let equipment = self.exercise(withID: exercise.exerciseId)?.equipment.plainEquipmentName ?? ""
+        return [muscle, equipment].filter { $0.isEmpty == false }.joined(separator: " · ")
+    }
+
     /// Sets per muscle in one routine.
     func load(of template: WorkoutTemplate) -> MuscleLoad {
         var load = MuscleLoad()

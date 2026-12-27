@@ -31,7 +31,7 @@ enum WidgetPublisher {
         WidgetSnapshot.PlannedDay(
             weekday: weekday,
             routineName: template?.name,
-            exerciseNames: template?.exercises.map(\.name) ?? []
+            exerciseNames: template?.exercises.map(\.name.plainExerciseName) ?? []
         )
     }
 

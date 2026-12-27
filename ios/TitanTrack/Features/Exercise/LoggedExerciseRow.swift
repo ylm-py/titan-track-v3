@@ -9,7 +9,7 @@ struct LoggedExerciseRow: View {
         HStack(spacing: 12) {
             BodyMapPair(levels: catalog.activation(for: exercise.exerciseId, group: exercise.muscleGroup).levels, height: 56)
             VStack(alignment: .leading, spacing: 2) {
-                Text(exercise.displayName.uppercased())
+                Text(exercise.displayName.plainExerciseName.uppercased())
                     .font(AppFont.display(17, .bold, relativeTo: .headline))
                     .foregroundStyle(Color.ink)
                     .multilineTextAlignment(.leading)

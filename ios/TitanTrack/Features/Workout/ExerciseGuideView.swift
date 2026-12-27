@@ -8,7 +8,15 @@ struct ExerciseGuideView: View {
     let name: String
     let activation: MuscleActivation
     let drawing: String?
-    @State private var isExpanded = false
+    @State private var isExpanded: Bool
+
+    init(exerciseID: String, name: String, activation: MuscleActivation, drawing: String?, startsExpanded: Bool = false) {
+        self.exerciseID = exerciseID
+        self.name = name
+        self.activation = activation
+        self.drawing = drawing
+        _isExpanded = State(initialValue: startsExpanded)
+    }
 
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {

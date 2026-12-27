@@ -12,20 +12,20 @@ struct ExerciseDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: Theme.smallSpacing) {
-                    Text(route.name.uppercased())
+                    Text(route.name.plainExerciseName.uppercased())
                         .font(AppFont.display(28, .bold, relativeTo: .title))
                         .foregroundStyle(Color.ink)
                         .accessibilityAddTraits(.isHeader)
                     MuscleNames(activation: activation)
                 }
+                if route.showsGuideFirst { guide(for: activation) }
                 if history.entries.isEmpty {
                     EmptyCard(systemImage: "chart.line.uptrend.xyaxis", title: "Nothing logged yet", message: "Records and charts start after your first workout with it.")
                 } else {
                     ExerciseRecordsCard(history: history)
                     StrengthCard(history: history)
                 }
-                ExerciseGuideView(exerciseID: route.id, name: route.name, activation: activation, drawing: ExerciseDrawings.assetName(for: route.id))
-                    .card()
+                if route.showsGuideFirst == false { guide(for: activation) }
                 if history.entries.isEmpty == false {
                     ExerciseLogCard(entries: history.entries)
                 }
@@ -36,5 +36,16 @@ struct ExerciseDetailView: View {
         .navigationTitle("Exercise")
         .navigationBarTitleDisplayMode(.inline)
         .task { await catalog.loadIfNeeded() }
+    }
+
+    private func guide(for activation: MuscleActivation) -> some View {
+        ExerciseGuideView(
+            exerciseID: route.id,
+            name: route.name,
+            activation: activation,
+            drawing: ExerciseDrawings.assetName(for: route.id),
+            startsExpanded: route.showsGuideFirst
+        )
+        .card()
     }
 }

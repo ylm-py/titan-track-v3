@@ -41,6 +41,8 @@ What's done and what I want to build next. "Next" is in order, "Later" is not. N
 - Screen stays on during a workout
 - Muscle map on exercises, routines and plan, and a weekly map of sets per muscle
 - Drawings of the start and end position for 27 exercises
+- Routine page with a drawing, sets, reps, rest and note for each exercise. A tap opens how to do it
+- Plain exercise names: "Seated Leg Curl" instead of "lever seated leg curl"
 - Live Activity with rest controls, Home Screen and Lock Screen widget, rest timer notifications
 
 ## Next
@@ -57,6 +59,7 @@ What's done and what I want to build next. "Next" is in order, "Later" is not. N
 - Website: start sets from last time, like the iPhone
 - Website: weigh-ins for a past day, like the iPhone
 - Website: move or skip a session, plan a deload, set the weight goal and choose backups, like the iPhone
+- Website: readable routine cards and plain exercise names, like the iPhone
 - Website: keep the exercise list in the browser instead of downloading it on every visit
 - iPhone: starter programs, month calendar and streak
 - Choose Sunday or Monday as the first day of the week

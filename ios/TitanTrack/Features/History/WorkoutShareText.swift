@@ -10,7 +10,7 @@ enum WorkoutShareText {
         ]
         for exercise in session.exercises {
             let sets = exercise.sets.filter(\.isWorking).map { "\($0.weight.formatted())×\($0.reps)" }
-            lines.append("\(exercise.displayName): \(sets.isEmpty ? "no sets" : sets.joined(separator: ", "))")
+            lines.append("\(exercise.displayName.plainExerciseName): \(sets.isEmpty ? "no sets" : sets.joined(separator: ", "))")
         }
         lines.append("")
         lines.append("Logged with TitanTrack")

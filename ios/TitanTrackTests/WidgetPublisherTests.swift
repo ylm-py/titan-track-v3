@@ -15,7 +15,7 @@ struct WidgetPublisherTests {
 
         let saturday = try #require(snapshot.days.first { $0.weekday == 6 })
         #expect(saturday.routineName == "Bulk · Upper A")
-        #expect(saturday.exerciseNames == ["barbell bench press", "barbell curl"])
+        #expect(saturday.exerciseNames == ["Barbell Bench Press", "Barbell Curl"])
         #expect(snapshot.days.first { $0.weekday == 0 }?.routineName == nil)
         #expect(snapshot.lastWorkout?.workingSets == 1)
         #expect(snapshot.lastWorkout?.durationMinutes == 69)

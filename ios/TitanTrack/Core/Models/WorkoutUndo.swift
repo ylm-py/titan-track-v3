@@ -8,7 +8,7 @@ nonisolated enum WorkoutUndo: Equatable, Sendable {
     var message: String {
         switch self {
         case .set(let set, _, _): set.isWarmup ? "Warm-up deleted" : "Set deleted"
-        case .exercise(let exercise, _): "\(exercise.displayName.capitalized) removed"
+        case .exercise(let exercise, _): "\(exercise.displayName.plainExerciseName) removed"
         }
     }
 }
