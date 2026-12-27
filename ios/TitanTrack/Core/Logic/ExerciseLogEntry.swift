@@ -12,6 +12,7 @@ nonisolated struct ExerciseLogEntry: Equatable, Identifiable, Sendable {
     let missedCount: Int
     /// Sets that were planned but never ticked.
     let openCount: Int
+    let isDeload: Bool
 
     init(session: WorkoutSession, exercise: LoggedExercise) {
         id = session.id
@@ -21,6 +22,7 @@ nonisolated struct ExerciseLogEntry: Equatable, Identifiable, Sendable {
         warmups = exercise.sets.filter { $0.isWarmup && $0.completed && $0.reps > 0 }
         missedCount = exercise.workSets.count { $0.isWorking == false && ($0.isMissed || $0.completed) }
         openCount = exercise.workSets.count(where: \.isOpen)
+        isDeload = session.isDeload
     }
 
     var topWeight: Double { sets.map(\.weight).max() ?? 0 }

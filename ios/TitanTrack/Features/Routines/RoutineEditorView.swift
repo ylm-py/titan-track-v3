@@ -5,7 +5,7 @@ struct RoutineEditorView: View {
     @Environment(StateStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var draft: WorkoutTemplate
-    @State private var isPickingExercise = false
+    @State private var picker: RoutinePicker?
 
     init(template: WorkoutTemplate) {
         _draft = State(initialValue: template)
@@ -21,11 +21,11 @@ struct RoutineEditorView: View {
                 .listRowBackground(Color.surface)
                 Section {
                     ForEach($draft.exercises) { $exercise in
-                        TemplateExerciseEditor(exercise: $exercise)
+                        TemplateExerciseEditor(exercise: $exercise) { picker = .backup(for: exercise) }
                     }
                     .onMove(perform: move)
                     .onDelete(perform: delete)
-                    Button("Add exercise", systemImage: "plus") { isPickingExercise = true }
+                    Button("Add exercise", systemImage: "plus") { picker = .add }
                         .font(AppFont.body(16, .semibold))
                         .foregroundStyle(Color.brand)
                 } header: {
@@ -35,7 +35,7 @@ struct RoutineEditorView: View {
                 .font(AppFont.body(16))
                 Section {
                 } footer: {
-                    Text("Reps can be a range like 6–8 or text like \"10 each leg\". Rest is the timer after each set.")
+                    Text("Reps can be a range like 6–8 or text like \"10 each leg\". Rest is the timer after each set. A backup swaps in with one tap during the workout.")
                 }
             }
             .environment(\.editMode, .constant(.active))
@@ -51,8 +51,18 @@ struct RoutineEditorView: View {
                         .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
-            .sheet(isPresented: $isPickingExercise) {
-                ExercisePickerView(title: "Add exercise", onPick: add)
+            .sheet(item: $picker) { picker in
+                switch picker {
+                case .add:
+                    ExercisePickerView(title: "Add exercise", onPick: add)
+                case .backup(let exercise):
+                    ExercisePickerView(
+                        title: "Backup exercise",
+                        replacing: LoggedExercise(exerciseId: exercise.exerciseId, name: exercise.name, muscleGroup: exercise.muscleGroup, sets: []),
+                        hiding: Set(draft.exercises.map(\.exerciseId)),
+                        onPick: { setBackup($0, for: exercise.id) }
+                    )
+                }
             }
         }
     }
@@ -68,6 +78,11 @@ struct RoutineEditorView: View {
     private func add(_ exercise: Exercise) {
         guard draft.exercises.contains(where: { $0.exerciseId == exercise.id }) == false else { return }
         draft.exercises.append(TemplateExercise(exerciseId: exercise.id, name: exercise.name, muscleGroup: exercise.muscleGroup, targetSets: 3))
+    }
+
+    private func setBackup(_ backup: Exercise, for id: TemplateExercise.ID) {
+        guard let index = draft.exercises.firstIndex(where: { $0.id == id }) else { return }
+        draft.exercises[index].backup = BackupExercise(exerciseId: backup.id, name: backup.name, muscleGroup: backup.muscleGroup)
     }
 
     /// Saves in place (same ID) and renames the plan days that use this routine.

@@ -7,11 +7,16 @@ struct HistoryView: View {
     @Environment(WorkoutController.self) private var workout
     @Environment(Navigator.self) private var navigator
     @State private var pendingDeletion: WorkoutSession?
+    @State private var isAddingPast = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.spacing) {
             PageHeader(title: "Workout history", subtitle: "Review, edit, or delete your past sessions.")
                 .padding(.bottom, Theme.smallSpacing)
+            Button("Add past workout", systemImage: "plus") { isAddingPast = true }
+                .buttonStyle(OutlineButtonStyle(tint: .brand))
+                .disabled(store.state.activeWorkout != nil)
+                .opacity(store.state.activeWorkout == nil ? 1 : 0.5)
             if store.state.history.isEmpty {
                 EmptyCard(systemImage: "dumbbell", title: "No workouts logged yet.", message: "Finished workouts show up here.")
             }
@@ -24,6 +29,7 @@ struct HistoryView: View {
                 )
             }
         }
+        .sheet(isPresented: $isAddingPast) { PastWorkoutStartView(onPick: logPast) }
         .confirmationDialog("Delete this workout?", isPresented: isConfirmingDeletion, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: deletePending)
         } message: {
@@ -41,6 +47,11 @@ struct HistoryView: View {
 
     private func edit(_ session: WorkoutSession) {
         workout.edit(session)
+        navigator.openWorkout()
+    }
+
+    private func logPast(_ template: WorkoutTemplate?, on day: Date) {
+        workout.logPast(template, on: day)
         navigator.openWorkout()
     }
 

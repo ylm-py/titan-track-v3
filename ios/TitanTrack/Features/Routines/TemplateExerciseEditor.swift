@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Sets, reps, rest and note for one exercise in the routine editor.
+/// Sets, reps, rest, note and backup for one exercise in the routine editor.
 struct TemplateExerciseEditor: View {
     @Environment(ExerciseCatalog.self) private var catalog
     @Binding var exercise: TemplateExercise
+    let onPickBackup: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.smallSpacing) {
@@ -26,6 +27,22 @@ struct TemplateExerciseEditor: View {
                 }
             }
             TextField("Note, e.g. start 40 kg", text: $exercise.note.orEmpty, axis: .vertical)
+            HStack {
+                Button(action: onPickBackup) {
+                    Label(exercise.backup.map { "Backup: \($0.name)" } ?? "Add a backup exercise", systemImage: "arrow.triangle.2.circlepath")
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                if exercise.backup != nil {
+                    Button("Remove backup", systemImage: "xmark.circle.fill") { exercise.backup = nil }
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(Color.faint)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(Color.brand)
         }
         .padding(.vertical, 4)
     }

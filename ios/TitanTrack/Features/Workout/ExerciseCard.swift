@@ -11,8 +11,14 @@ struct ExerciseCard: View {
     let onAction: (ExerciseAction) -> Void
 
     var body: some View {
-        let history = ExerciseHistory(exerciseID: exercise.exerciseId, sessions: store.state.history, excluding: store.state.activeWorkout?.id)
-        let previous = history.entries.first?.sets ?? []
+        let session = store.state.activeWorkout
+        let history = ExerciseHistory(
+            exerciseID: exercise.exerciseId,
+            sessions: store.state.history,
+            excluding: session?.id,
+            before: session?.isEditingPast == true ? session?.startDate : nil
+        )
+        let previous = history.last?.sets ?? []
         let equipment = catalog.exercise(withID: exercise.exerciseId)?.equipment ?? ""
         VStack(spacing: 0) {
             ExerciseCardHeader(exercise: exercise, position: position, onAction: onAction)
@@ -20,6 +26,10 @@ struct ExerciseCard: View {
             let target = TargetFormatter.summary(sets: exercise.workSets.count, target: exercise.target)
             if target.isEmpty == false {
                 TargetStrip(text: target)
+                Divider().overlay(Color.line)
+            }
+            if let backup = usableBackup {
+                BackupStrip(backup: backup, isSwapped: exercise.isBackup == true) { onAction(.swapWithBackup) }
                 Divider().overlay(Color.line)
             }
             if let suggestion = suggestion(from: history, equipment: equipment) {
@@ -71,9 +81,16 @@ struct ExerciseCard: View {
         .shadow(color: .ink.opacity(0.12), radius: 16, y: 12)
     }
 
-    /// Only for a live workout, and only while a set could still use it.
+    /// Gone once a set is ticked, because swapping starts the sets again.
+    private var usableBackup: BackupExercise? {
+        guard let backup = exercise.backup, exercise.sets.allSatisfy(\.isOpen),
+              store.state.activeWorkout?.exercises.contains(where: { $0.exerciseId == backup.exerciseId }) == false else { return nil }
+        return backup
+    }
+
+    /// Only for a live workout outside a deload week, and only while a set could still use it.
     private func suggestion(from history: ExerciseHistory, equipment: String) -> WeightSuggestion? {
-        guard store.state.activeWorkout?.isEditingPast != true,
+        guard let session = store.state.activeWorkout, session.isEditingPast != true, session.isDeload == false,
               let suggestion = WeightSuggestion(history: history, target: exercise.target, equipment: equipment),
               exercise.workSets.contains(where: { $0.isOpen && suggestion.changes($0) }) else { return nil }
         return suggestion

@@ -53,7 +53,7 @@ nonisolated enum DemoAccount {
             workout(number: index, daysAgo: daysAgo, today: today)
         }
         return AppState(
-            profile: UserProfile(name: "Demo Lifter", age: 30, height: 178, weight: 70.2, goalWeight: 75),
+            profile: UserProfile(name: "Demo Lifter", age: 30, height: 178, weight: 70.2, goalWeight: 75, weightPace: .gain),
             history: history.reversed(),
             templates: routines.map(template),
             bodyweightLog: weighIns.enumerated().map { index, entry in
@@ -97,12 +97,20 @@ nonisolated enum DemoAccount {
         )
     }
 
+    /// Two exercises have a backup for when the machine is taken.
+    private static func backup(for id: String) -> BackupExercise? {
+        let backups = ["0861": "0150", "0031": "0313"]
+        return exercises.first { $0.id == backups[id] }.map {
+            BackupExercise(exerciseId: $0.id, name: $0.name, muscleGroup: $0.muscleGroup)
+        }
+    }
+
     private static func template(id: String, name: String, exerciseIDs: [String]) -> WorkoutTemplate {
         WorkoutTemplate(
             id: id,
             name: name,
             exercises: exerciseIDs.compactMap { id in exercises.first { $0.id == id } }.map {
-                TemplateExercise(exerciseId: $0.id, name: $0.name, muscleGroup: $0.muscleGroup, targetSets: 3, target: ExerciseTarget(reps: "\($0.reps - 2)–\($0.reps)", restSeconds: 90))
+                TemplateExercise(exerciseId: $0.id, name: $0.name, muscleGroup: $0.muscleGroup, targetSets: 3, target: ExerciseTarget(reps: "\($0.reps - 2)–\($0.reps)", restSeconds: 90), backup: backup(for: $0.id))
             }
         )
     }

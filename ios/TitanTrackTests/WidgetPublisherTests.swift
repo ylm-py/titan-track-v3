@@ -22,6 +22,19 @@ struct WidgetPublisherTests {
         #expect(snapshot.isDone(on: .now))
     }
 
+    @Test func aMovedSessionShowsOnItsNewDay() throws {
+        let today = Date.now
+        let tomorrow = try #require(Calendar.current.date(byAdding: .day, value: 1, to: today))
+        var program = Program.empty()
+        program.days[WorkoutHistory.weekday(of: today)].templateId = Fixtures.upperA.id
+        program.move(from: today, to: tomorrow)
+
+        let snapshot = WidgetPublisher.snapshot(from: AppState(templates: [Fixtures.upperA], program: program))
+
+        #expect(snapshot.plannedDay(for: today)?.routineName == nil)
+        #expect(snapshot.plannedDay(for: tomorrow)?.routineName == "Bulk · Upper A")
+    }
+
     @Test func editingAPastWorkoutIsNotShownAsInProgress() {
         var past = Fixtures.session(on: .now, sets: [])
         past.isEditingPast = true

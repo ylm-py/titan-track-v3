@@ -9,7 +9,7 @@ nonisolated enum WorkoutHistory {
 
     /// The working sets from the most recent workout that had this exercise.
     static func lastSets(for exerciseID: String, in history: [WorkoutSession], excluding sessionID: String? = nil) -> [WorkoutSet] {
-        ExerciseHistory(exerciseID: exerciseID, sessions: history, excluding: sessionID).entries.first?.sets ?? []
+        ExerciseHistory(exerciseID: exerciseID, sessions: history, excluding: sessionID).last?.sets ?? []
     }
 
     /// Each exercise with at least one set that counted, the most recently trained first.

@@ -9,6 +9,8 @@ nonisolated struct WorkoutSession: Codable, Equatable, Identifiable, Sendable {
     var exercises: [LoggedExercise]
     var durationMinutes: Int
     var isEditingPast: Bool?
+    /// Done in a deload week, with half the sets. Left out when suggesting the next weight.
+    var deload: Bool?
 
     init(
         id: String = RecordID.make("ws"),
@@ -16,7 +18,8 @@ nonisolated struct WorkoutSession: Codable, Equatable, Identifiable, Sendable {
         name: String,
         exercises: [LoggedExercise] = [],
         durationMinutes: Int = 0,
-        isEditingPast: Bool? = nil
+        isEditingPast: Bool? = nil,
+        deload: Bool? = nil
     ) {
         self.id = id
         self.date = date
@@ -24,6 +27,7 @@ nonisolated struct WorkoutSession: Codable, Equatable, Identifiable, Sendable {
         self.exercises = exercises
         self.durationMinutes = durationMinutes
         self.isEditingPast = isEditingPast
+        self.deload = deload
     }
 
     init(from decoder: any Decoder) throws {
@@ -34,7 +38,10 @@ nonisolated struct WorkoutSession: Codable, Equatable, Identifiable, Sendable {
         exercises = try container.decode([LoggedExercise].self, forKey: .exercises)
         durationMinutes = try container.decodeInt(forKey: .durationMinutes)
         isEditingPast = try container.decodeIfPresent(Bool.self, forKey: .isEditingPast)
+        deload = try container.decodeIfPresent(Bool.self, forKey: .deload)
     }
+
+    var isDeload: Bool { deload == true }
 
     var startDate: Date { ISODate.date(from: date) ?? .now }
 

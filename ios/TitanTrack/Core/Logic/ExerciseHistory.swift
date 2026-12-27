@@ -6,15 +6,22 @@ nonisolated struct ExerciseHistory: Equatable, Sendable {
     /// Newest first. Workouts where no set counted are left out.
     let entries: [ExerciseLogEntry]
 
-    init(exerciseID: String, sessions: [WorkoutSession], excluding sessionID: String? = nil) {
+    /// - Parameter date: leaves out later workouts, for a workout logged afterwards.
+    init(exerciseID: String, sessions: [WorkoutSession], excluding sessionID: String? = nil, before date: Date? = nil) {
         entries = sessions
-            .filter { $0.id != sessionID }
+            .filter { session in session.id != sessionID && (date.map { session.startDate < $0 } ?? true) }
             .compactMap { session in
                 session.exercises
                     .first { $0.exerciseId == exerciseID && $0.sets.contains(where: \.isWorking) }
                     .map { ExerciseLogEntry(session: session, exercise: $0) }
             }
             .sorted { $0.date > $1.date }
+    }
+
+    /// The workout to start from: the newest one, but not one from a deload week when there
+    /// is another.
+    var last: ExerciseLogEntry? {
+        entries.first { $0.isDeload == false } ?? entries.first
     }
 
     /// The most weight, then the most reps with it. The first day it was done wins a tie.

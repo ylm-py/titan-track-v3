@@ -31,7 +31,7 @@ final class WorkoutController {
     // MARK: Starting and ending
 
     func start(_ template: WorkoutTemplate) {
-        begin(WorkoutSession.from(template, history: store.state.history))
+        begin(WorkoutSession.from(template, history: store.state.history, isDeload: store.state.isDeload(on: .now)))
     }
 
     func startEmpty() {
@@ -45,6 +45,20 @@ final class WorkoutController {
         store.update { $0.activeWorkout = copy }
     }
 
+    /// Opens a workout that was done on an earlier day, or that was written on paper. It is
+    /// saved like an edit, so the clock stays off.
+    func logPast(_ template: WorkoutTemplate?, on day: Date) {
+        guard activeWorkout == nil else { return }
+        let history = store.state.history
+        let start = PastWorkout.start(on: day, history: history)
+        var session = template.map {
+            WorkoutSession.from($0, startingAt: start, history: history, isDeload: store.state.isDeload(on: start))
+        } ?? WorkoutSession(date: ISODate.string(from: start), name: "Custom Workout")
+        session.durationMinutes = PastWorkout.duration(of: session.name, history: history)
+        session.isEditingPast = true
+        store.update { $0.activeWorkout = session }
+    }
+
     func finish() async {
         guard let workout = activeWorkout else { return }
         let paused = clock?.totalPaused(at: .now) ?? 0
@@ -54,6 +68,10 @@ final class WorkoutController {
                 state.history = state.history.map { $0.id == finished.id ? finished : $0 }
             } else {
                 state.history.insert(finished, at: 0)
+            }
+            if workout.isEditingPast == true {
+                // Its date may have changed, and the website shows the stored order.
+                state.history = state.history.map { ($0, $0.startDate) }.sorted { $0.1 > $1.1 }.map(\.0)
             }
             state.activeWorkout = nil
         }
