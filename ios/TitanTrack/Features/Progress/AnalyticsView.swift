@@ -18,7 +18,7 @@ struct AnalyticsView: View {
                 WeeklyMusclesCard(history: history)
                 MuscleGroupCard(counts: WorkoutAnalytics.muscleGroupCounts(in: history) { catalog.exercise(withID: $0)?.muscleGroup })
             }
-            BodyweightCard(points: WorkoutAnalytics.weightPoints(in: store.state.bodyweightLog))
+            BodyweightCard(points: WorkoutAnalytics.weightPoints(in: store.state.bodyweightLog), profile: store.state.profile)
         }
     }
 }
