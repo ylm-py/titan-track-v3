@@ -10,6 +10,14 @@ nonisolated enum TargetFormatter {
         return remainder == 0 ? "\(minutes) min" : "\(minutes):\(remainder.formatted(.number.precision(.integerLength(2))))"
     }
 
+    /// "4 sets of 5–7 reps", "3 sets of 10 each leg", "3 sets".
+    static func amount(sets: Int, reps: String?) -> String {
+        let count = "\(sets) \(sets == 1 ? "set" : "sets")"
+        guard let reps else { return count }
+        // Free text such as "10 each leg" or "30 s" already has its own words.
+        return "\(count) of \(reps)\(reps.contains(where: \.isLetter) ? "" : " reps")"
+    }
+
     /// "4 × 5–7 · rest 3 min · start 40–50 kg", or an empty string when there is no target.
     static func summary(sets: Int, target: ExerciseTarget?) -> String {
         let clean = (target ?? ExerciseTarget()).cleaned

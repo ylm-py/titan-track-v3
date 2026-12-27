@@ -1,42 +1,57 @@
 import SwiftUI
 
+/// A routine in the list: enough to recognise it and start it. Everything else is on its
+/// own page.
 struct RoutineCard: View {
-    @Environment(ExerciseCatalog.self) private var catalog
+    @Environment(StateStore.self) private var store
     let template: WorkoutTemplate
-    let canStart: Bool
     let onStart: () -> Void
-    let onEdit: () -> Void
-    let onDelete: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.spacing) {
-            HStack(spacing: 12) {
-                BodyMapPair(levels: catalog.load(of: template).relativeLevels, height: 84)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(template.name.uppercased())
-                        .font(AppFont.display(20, .bold, relativeTo: .headline))
-                        .foregroundStyle(Color.ink)
-                        .lineLimit(2)
-                    Label("^[\(template.exercises.count) exercise](inflect: true)", systemImage: "dumbbell")
-                        .font(AppFont.body(14, relativeTo: .subheadline))
-                        .foregroundStyle(Color.muted)
+            HStack(alignment: .top, spacing: Theme.smallSpacing) {
+                NavigationLink(value: RoutineRoute(id: template.id)) {
+                    RoutineSummary(template: template, lastWorkout: WorkoutHistory.last(named: template.name, in: store.state.history))
                 }
-                Spacer(minLength: 0)
-                SquareIconButton(title: "Edit \(template.name)", systemImage: "pencil", tint: .ink, action: onEdit)
-                SquareIconButton(title: "Delete \(template.name)", systemImage: "trash", tint: .danger, action: onDelete)
+                .buttonStyle(.plain)
+                .accessibilityHint("Shows the whole routine")
+                RoutineMenu(template: template, isOnCard: true)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Color.muted)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(template.exercises) { exercise in
-                    RoutineExerciseLine(exercise: exercise)
+            if template.exercises.isEmpty == false {
+                Divider().overlay(Color.line)
+                VStack(alignment: .leading, spacing: Theme.spacing) {
+                    ForEach(preview) { exercise in
+                        NavigationLink(value: ExerciseRoute(exercise)) {
+                            RoutineExerciseRow(exercise: exercise)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
+                Divider().overlay(Color.line)
+                NavigationLink(value: RoutineRoute(id: template.id)) {
+                    HStack {
+                        Text(preview.count < template.exercises.count ? "See all \(template.exercises.count) exercises" : "See rest and notes")
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .accessibilityHidden(true)
+                    }
+                    .font(AppFont.body(16, .semibold, relativeTo: .headline))
+                    .foregroundStyle(Color.brand)
+                    .frame(minHeight: 28)
+                    .contentShape(.rect.inset(by: -8))
+                }
+                .buttonStyle(.plain)
             }
-            Button(action: onStart) {
-                Label("Start routine", systemImage: "play.fill")
-            }
-            .buttonStyle(.brandFullWidth)
-            .disabled(canStart == false)
-            .opacity(canStart ? 1 : 0.5)
+            StartRoutineButton(onStart: onStart)
         }
         .card()
+    }
+
+    /// The first three, or all four: "see all" for a single hidden one is not worth a tap.
+    private var preview: ArraySlice<TemplateExercise> {
+        template.exercises.prefix(template.exercises.count <= 4 ? 4 : 3)
     }
 }

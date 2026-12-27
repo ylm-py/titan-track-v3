@@ -12,7 +12,7 @@ struct HomeRoutineRow: View {
                 Text(template.name)
                     .font(AppFont.body(17, .semibold, relativeTo: .headline))
                     .foregroundStyle(Color.ink)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 Text("\(template.exercises.count) exercises")
                     .font(AppFont.mono(12, .medium, relativeTo: .caption))
                     .foregroundStyle(Color.muted)

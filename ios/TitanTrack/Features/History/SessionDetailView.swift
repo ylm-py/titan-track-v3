@@ -34,7 +34,7 @@ struct SessionDetailView: View {
                     } header: {
                         HStack(spacing: 12) {
                             BodyMapPair(levels: catalog.activation(for: exercise.exerciseId, group: exercise.muscleGroup).levels, height: 52)
-                            Text(exercise.displayName.uppercased())
+                            Text(exercise.displayName.plainExerciseName.uppercased())
                                 .font(AppFont.display(17, .bold, relativeTo: .headline))
                                 .foregroundStyle(Color.brand)
                         }

@@ -11,7 +11,7 @@ struct ExerciseCardHeader: View {
         HStack(spacing: 2) {
             Button { onAction(.showDetails) } label: {
                 HStack(spacing: 6) {
-                    Text(exercise.displayName.uppercased())
+                    Text(exercise.displayName.plainExerciseName.uppercased())
                         .font(AppFont.display(19, .bold, relativeTo: .headline))
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)

@@ -196,7 +196,7 @@ final class WorkoutController {
         restTask?.cancel()
         NotificationScheduler.cancelRestEnd()
         guard let ends = clock.restEndsAt, clock.isPaused == false else { return }
-        let nextUp = activeWorkout?.currentExercise(preferring: focusedExerciseID)?.displayName ?? "next set"
+        let nextUp = activeWorkout?.currentExercise(preferring: focusedExerciseID)?.displayName.plainExerciseName ?? "next set"
         Task { await NotificationScheduler.scheduleRestEnd(at: ends, nextUp: nextUp) }
         restTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(ends.timeIntervalSinceNow))
@@ -242,7 +242,7 @@ final class WorkoutController {
         }
         let start = workout.startDate
         return WorkoutActivityAttributes.ContentState(
-            exerciseName: current?.displayName ?? workout.name,
+            exerciseName: current?.displayName.plainExerciseName ?? workout.name,
             detail: detail,
             finishedSets: workout.finishedSetCount,
             totalSets: workout.totalSetCount,

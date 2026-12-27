@@ -32,4 +32,9 @@ nonisolated enum WorkoutHistory {
     static func weekday(of date: Date, calendar: Calendar = .current) -> Int {
         calendar.component(.weekday, from: date) - 1
     }
+
+    /// The newest workout with that name, which is how a workout remembers its routine.
+    static func last(named name: String, in history: [WorkoutSession]) -> WorkoutSession? {
+        history.filter { $0.name == name }.max { $0.startDate < $1.startDate }
+    }
 }

@@ -20,4 +20,11 @@ struct TargetFormatterTests {
         #expect(TargetFormatter.summary(sets: 3, target: ExerciseTarget(reps: "  ", restSeconds: 0)) == "")
         #expect(TargetFormatter.summary(sets: 3, target: nil) == "")
     }
+
+    @Test func amountReadsLikeASentence() {
+        #expect(TargetFormatter.amount(sets: 4, reps: "6–8") == "4 sets of 6–8 reps")
+        #expect(TargetFormatter.amount(sets: 1, reps: "5") == "1 set of 5 reps")
+        #expect(TargetFormatter.amount(sets: 3, reps: "10 each leg") == "3 sets of 10 each leg")
+        #expect(TargetFormatter.amount(sets: 3, reps: nil) == "3 sets")
+    }
 }

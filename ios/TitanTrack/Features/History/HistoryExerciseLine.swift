@@ -9,7 +9,7 @@ struct HistoryExerciseLine: View {
         let planned = exercise.workSets.count
         let complete = working == planned
         HStack {
-            Text("\(planned)x \(exercise.displayName)")
+            Text("\(planned)x \(exercise.displayName.plainExerciseName)")
                 .font(AppFont.body(14, .medium, relativeTo: .subheadline))
                 .foregroundStyle(Color.muted)
                 .lineLimit(1)

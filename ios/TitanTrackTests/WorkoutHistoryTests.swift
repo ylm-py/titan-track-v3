@@ -35,4 +35,12 @@ struct WorkoutHistoryTests {
         let date = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: 12)))
         #expect(WorkoutHistory.weekday(of: date, calendar: calendar) == expected)
     }
+
+    @Test func findsTheNewestWorkoutOfARoutine() {
+        let older = Fixtures.session(on: .now.addingTimeInterval(-7 * 86_400), sets: [])
+        let newer = Fixtures.session(on: .now.addingTimeInterval(-86_400), sets: [])
+
+        #expect(WorkoutHistory.last(named: "Upper A", in: [older, newer])?.id == newer.id)
+        #expect(WorkoutHistory.last(named: "Lower A", in: [older, newer]) == nil)
+    }
 }

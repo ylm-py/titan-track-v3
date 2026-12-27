@@ -14,7 +14,7 @@ struct BackupStrip: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Color.brand)
                     .accessibilityHidden(true)
-                Text("\(Text(isSwapped ? "Back to " : "Machine taken? ").foregroundStyle(Color.muted))\(Text(backup.name.capitalized).foregroundStyle(Color.ink))")
+                Text("\(Text(isSwapped ? "Back to " : "Machine taken? ").foregroundStyle(Color.muted))\(Text(backup.name.plainExerciseName).foregroundStyle(Color.ink))")
                     .font(AppFont.body(14, .medium, relativeTo: .subheadline))
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -24,6 +24,6 @@ struct BackupStrip: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isSwapped ? "Swap back to \(backup.name)" : "Machine taken? Swap to \(backup.name)")
+        .accessibilityLabel(isSwapped ? "Swap back to \(backup.name.plainExerciseName)" : "Machine taken? Swap to \(backup.name.plainExerciseName)")
     }
 }
