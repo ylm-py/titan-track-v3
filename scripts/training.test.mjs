@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDemoState } from '../frontend/dev/demoAccount.ts';
 import {
-  addWarmupToSession, applyWeightInSession, isWorkingSet, replaceExerciseInSession, templateFromSession, toggleWarmupInSession,
+  addWarmupToSession, applyWeightInSession, buildSessionFromTemplate, getExerciseStats, isWorkingSet, replaceExerciseInSession,
+  swapWithBackupInSession, templateFromSession, toggleWarmupInSession, withoutBackups,
 } from '../frontend/utils/exercises.ts';
 import { getExerciseEntries, getExerciseRecords, getLoggedExercises, isBodyweightOnly } from '../frontend/utils/exerciseHistory.ts';
 import { parseRepRange, suggestionChanges, suggestWeight, weightStep } from '../frontend/utils/progression.ts';
+import { isDeloadOn, removeTemplateFromProgram, templateIdOn, upcomingChanges } from '../frontend/utils/plan.ts';
 import { rankReplacements } from '../frontend/utils/swaps.ts';
+import { paceStatus, weeklyRate } from '../frontend/utils/weightTrend.ts';
 import { explainBarWeight, weightConvention } from '../frontend/utils/weightConvention.ts';
 
 // The iPhone tests cover the same cases, so both apps count and advise the same way.
@@ -141,4 +144,73 @@ test('the demo account shows both kinds of advice', () => {
   )?.kind;
   assert.equal(advice('0861', 'cable'), 'increase');
   assert.equal(advice('0201', 'cable'), 'lighten');
+});
+
+// December 2026: the 6th is a Sunday.
+const program = {
+  id: 'p', name: 'Plan', createdAt: '',
+  days: Array.from({ length: 7 }, (_, weekday) => ({ weekday, templateId: { 0: 'upper', 2: 'lower' }[weekday] ?? null, label: '' })),
+  changes: [{ date: '2026-12-08' }, { date: '2026-12-09', templateId: 'lower' }],
+  deloadStart: '2026-12-28',
+};
+
+test('a changed day wins over the weekly plan', () => {
+  const ids = [6, 8, 9, 15].map(day => templateIdOn(program, new Date(2026, 11, day, 23)));
+  assert.deepEqual(ids, ['upper', null, 'lower', 'lower']);
+  const changes = upcomingChanges(program, [{ id: 'lower', name: 'Lower A' }], new Date(2026, 11, 9, 12));
+  assert.deepEqual(changes.map(change => [change.date.getDate(), change.name]), [[9, 'Lower A']]);
+});
+
+test('deleting a routine removes its changes and leaves no undefined value', () => {
+  const next = removeTemplateFromProgram({ ...program, changes: [program.changes[1]] }, 'lower');
+  assert.equal('changes' in next, false);
+  assert.equal(next.days[2].templateId, null);
+  assert.equal(next.deloadStart, '2026-12-28');
+});
+
+test('a deload lasts seven days, across the new year', () => {
+  const days = [new Date(2026, 11, 27, 23), new Date(2026, 11, 28), new Date(2027, 0, 3, 23), new Date(2027, 0, 4)];
+  assert.deepEqual(days.map(day => isDeloadOn(program, day)), [false, true, true, false]);
+  assert.equal(isDeloadOn(null, days[1]), false);
+});
+
+test('a deload workout has half the sets and is left out of advice and "last"', () => {
+  const template = { id: 't', name: 'A', createdAt: '', exercises: [{ exerciseId: '0025', name: 'bench', targetSets: 3 }] };
+  const built = buildSessionFromTemplate(template, true);
+  assert.equal(built.deload, true);
+  assert.equal(built.exercises[0].sets.length, 2);
+  assert.equal('deload' in buildSessionFromTemplate(template), false);
+
+  const deload = { ...session(20, [set(7, 50), set(7, 50)]), deload: true };
+  const normal = session(13, [set(6, 55), set(6, 55)]);
+  assert.equal(suggestWeight(getExerciseEntries([deload], '0025'), { reps: '5–7' }, 'barbell'), null);
+  assert.equal(getExerciseStats([deload, normal], '0025').lastSets[0].weight, 55);
+  assert.equal(getExerciseStats([deload], '0025').lastSets[0].weight, 50);
+});
+
+test('a backup swaps in and back, and is gone from the finished workout', () => {
+  const backup = { exerciseId: '0100', name: 'chest press', muscleGroup: 'Chest' };
+  const template = { id: 't', name: 'A', createdAt: '', exercises: [{ exerciseId: '0025', name: 'bench', muscleGroup: 'Chest', targetSets: 3, backup }] };
+  const start = buildSessionFromTemplate(template);
+  const { id } = start.exercises[0];
+  const swapped = swapWithBackupInSession(start, id);
+  assert.equal(swapped.exercises[0].exerciseId, '0100');
+  assert.equal(swapped.exercises[0].isBackup, true);
+  assert.equal(swapped.exercises[0].sets.length, 3);
+  const back = swapWithBackupInSession(swapped, id).exercises[0];
+  assert.deepEqual([back.exerciseId, back.backup, 'isBackup' in back], ['0025', backup, false]);
+  const finished = withoutBackups(swapped).exercises[0];
+  assert.equal('backup' in finished || 'isBackup' in finished, false);
+});
+
+test('the weekly rate is a line through four weeks of weigh-ins', () => {
+  const now = new Date(2026, 11, 27, 12);
+  const log = entries => entries.map(([daysAgo, weight]) => ({ id: `${daysAgo}`, weight, date: new Date(2026, 11, 27 - daysAgo, 12).toISOString() }));
+  const gain = { min: 0.25, max: 0.5 };
+  assert.equal(weeklyRate(log([[60, 60], [21, 70], [14, 70.4], [7, 70.8], [0, 71.2]]), now), 0.4);
+  assert.equal(weeklyRate(log([[10, 70], [0, 71]]), now), null);
+  assert.equal(weeklyRate(log([[3, 70], [2, 70], [0, 71]]), now), null);
+  assert.deepEqual([0.1, 0.4, 0.7].map(rate => paceStatus(rate, gain)), ['Too slow', 'On track', 'Too fast']);
+  assert.deepEqual([-0.1, -0.5, -1.2].map(rate => paceStatus(rate, { min: -0.75, max: -0.25 })), ['Too slow', 'On track', 'Too fast']);
+  assert.deepEqual([-0.2, 0, 0.2].map(rate => paceStatus(rate, { min: -0.1, max: 0.1 })), ['Going down', 'On track', 'Going up']);
 });

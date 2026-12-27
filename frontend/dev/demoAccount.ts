@@ -93,6 +93,14 @@ const workout = (today: Date, number: number, daysAgo: number): WorkoutSession =
   };
 };
 
+// Two exercises have a backup for when the machine is taken.
+const BACKUPS: Record<string, string> = { '0861': '0150', '0031': '0313' };
+
+const backupOf = (id: string) => {
+  const backup = EXERCISES.find(exercise => exercise.id === BACKUPS[id]);
+  return backup ? { backup: { exerciseId: backup.id, name: backup.name, muscleGroup: backup.muscleGroup } } : {};
+};
+
 const templates = (today: Date): WorkoutTemplate[] => ROUTINES.map(({ id, name, exerciseIds }) => ({
   id,
   name,
@@ -104,6 +112,7 @@ const templates = (today: Date): WorkoutTemplate[] => ROUTINES.map(({ id, name, 
     targetSets: 3,
     reps: `${exercise.reps - 2}–${exercise.reps}`,
     restSeconds: 90,
+    ...backupOf(exercise.id),
   })),
 }));
 
@@ -115,7 +124,7 @@ const planDays = (today: Date): ProgramDay[] => Array.from({ length: 7 }, (_, we
 });
 
 export const createDemoState = (today = new Date()): AppState => ({
-  profile: { name: 'Demo Lifter', age: 30, height: 178, weight: 70.2, goalWeight: 75 },
+  profile: { name: 'Demo Lifter', age: 30, height: 178, weight: 70.2, goalWeight: 75, weightPace: { min: 0.25, max: 0.5 } },
   history: WORKOUT_DAYS.map((daysAgo, number) => workout(today, number, daysAgo)).reverse(),
   activeWorkout: null,
   templates: templates(today),

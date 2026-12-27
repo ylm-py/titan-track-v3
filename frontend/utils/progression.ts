@@ -31,12 +31,14 @@ export const weightStep = (equipment: string, weight: number): number => {
   return weight < 10 ? 1 : 2;
 };
 
-// `entries` are newest first.
+// The entries are newest first.
 export const suggestWeight = (
-  entries: ExerciseLogEntry[],
+  allEntries: ExerciseLogEntry[],
   target: ExerciseTarget | undefined,
   equipment: string,
 ): WeightSuggestion | null => {
+  // A deload week is easy on purpose, so it says nothing about the next weight.
+  const entries = allEntries.filter(entry => !entry.isDeload);
   // On an assisted machine more weight makes it easier, so none of this applies.
   if (equipment === 'assisted' || entries.length === 0) return null;
   const last = entries[0];

@@ -10,6 +10,7 @@ import {
   STARTER_PROGRAMS, WEEKDAY_SHORT, WEEKDAY_LABELS,
   buildProgramFromStarter, type StarterProgram,
 } from '../utils/starterPrograms';
+import { isDeloadOn, templateOn, upcomingChanges } from '../utils/plan';
 import type { WorkoutTemplate } from '../types';
 import { findTodaysWorkout, localDateKey } from '../utils/exercises';
 import WorkoutDoneCard from '../components/WorkoutDoneCard';
@@ -39,10 +40,8 @@ const Plan: React.FC = () => {
   };
 
   const todayWeekday = new Date().getDay();
-  const todayDay = program?.days.find(day => day.weekday === todayWeekday) ?? null;
-  const todayTemplate: WorkoutTemplate | null = todayDay?.templateId
-    ? templates.find(template => template.id === todayDay.templateId) ?? null
-    : null;
+  const todayTemplate = templateOn(program, templates, new Date());
+  const changes = program ? upcomingChanges(program, templates) : [];
 
   const todaysWorkout = findTodaysWorkout(history);
 
@@ -141,7 +140,7 @@ const Plan: React.FC = () => {
                 <div className="min-w-0">
                   <p className="text-on-brand/80 text-xs uppercase tracking-wide font-semibold">{WEEKDAY_LABELS[todayWeekday]}</p>
                   <h3 className="font-display font-bold text-xl uppercase tracking-wide leading-none mt-0.5 truncate">{todayTemplate.name}</h3>
-                  <p className="text-on-brand/80 text-sm mt-1">{todayTemplate.exercises.length} exercises · tap to start</p>
+                  <p className="text-on-brand/80 text-sm mt-1">{todayTemplate.exercises.length} exercises · {isDeloadOn(program, new Date()) ? 'deload week' : 'tap to start'}</p>
                 </div>
               </div>
             </button>
@@ -174,6 +173,19 @@ const Plan: React.FC = () => {
               <Trash2 size={15} /> Remove
             </button>
           </div>
+
+          {changes.length > 0 && (
+            <div className="mb-3 rounded-xl border border-brand/40 bg-brand/5 px-4 py-3 text-sm text-ink">
+              <p className="font-semibold text-brand">Changed on your iPhone</p>
+              <ul className="mt-1 space-y-0.5">
+                {changes.map(change => (
+                  <li key={change.date.getTime()}>
+                    {change.date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}: {change.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="space-y-2">
             {WEEK_ORDER.map(weekday => {
@@ -292,8 +304,8 @@ const Plan: React.FC = () => {
               const key = dateKey(cell);
               const isCompleted = completedDates.has(key);
               const isToday = key === todayStr;
-              const scheduled = program?.days.find(day => day.weekday === cell.getDay());
-              const isTraining = Boolean(scheduled?.templateId);
+              const scheduled = templateOn(program, templates, cell);
+              const isTraining = scheduled !== null;
               return (
                 <div
                   key={key}
@@ -304,7 +316,7 @@ const Plan: React.FC = () => {
                         ? 'bg-canvas ring-1 ring-brand text-ink'
                         : 'bg-canvas text-muted'
                   }`}
-                  title={isCompleted ? 'Workout logged' : isTraining ? scheduled?.label : undefined}
+                  title={isCompleted ? 'Workout logged' : scheduled?.name}
                 >
                   <span className="tabular-nums font-mono leading-none">{cell.getDate()}</span>
                   {!isCompleted && isTraining && (

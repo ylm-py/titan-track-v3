@@ -3,7 +3,8 @@ import { onAuthStateChanged } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import type { AppState, UserProfile, WorkoutSession, WorkoutSet, WorkoutTemplate, TemplateExercise, BodyweightEntry, Exercise, Program } from '../types';
 import { loadState, saveStateLocal, syncStateRemote } from '../services/storage';
-import { addCatalogExerciseToSession, addWarmupToSession, applyWeightInSession, buildSessionFromTemplate, moveExerciseInSession, replaceExerciseInSession, templateFromSession, toggleWarmupInSession, workSets } from '../utils/exercises';
+import { addCatalogExerciseToSession, addWarmupToSession, applyWeightInSession, buildSessionFromTemplate, moveExerciseInSession, replaceExerciseInSession, swapWithBackupInSession, templateFromSession, toggleWarmupInSession, withoutBackups, workSets } from '../utils/exercises';
+import { isDeloadOn, removeTemplateFromProgram } from '../utils/plan';
 import { createEmptyProgram } from '../utils/starterPrograms';
 import { DEMO_USER } from '../dev/demoUser';
 import {
@@ -80,6 +81,7 @@ interface AppContextType extends AppState {
   removeExercise: (exerciseId: string) => void;
   moveExercise: (exerciseId: string, delta: -1 | 1) => void;
   replaceExercise: (exerciseId: string, exercise: Exercise) => void;
+  swapWithBackup: (exerciseId: string) => void;
   finishWorkout: () => void;
   cancelWorkout: () => void;
   deleteWorkoutFromHistory: (sessionId: string) => void;
@@ -267,7 +269,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, []);
 
   const startWorkoutFromTemplate = useCallback((template: WorkoutTemplate) => {
-    setState(prev => ({ ...prev, activeWorkout: buildSessionFromTemplate(template) }));
+    setState(prev => ({ ...prev, activeWorkout: buildSessionFromTemplate(template, isDeloadOn(prev.program, new Date())) }));
   }, []);
 
   const saveActiveAsTemplate = useCallback((name: string) => {
@@ -282,14 +284,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setState(prev => ({
       ...prev,
       templates: prev.templates.filter(template => template.id !== templateId),
-      program: prev.program
-        ? {
-            ...prev.program,
-            days: prev.program.days.map(day =>
-              day.templateId === templateId ? { ...day, templateId: null, label: 'Rest' } : day,
-            ),
-          }
-        : prev.program,
+      program: prev.program && removeTemplateFromProgram(prev.program, templateId),
     }));
   }, []);
 
@@ -481,6 +476,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       : prev));
   }, []);
 
+  const swapWithBackup = useCallback((exerciseId: string) => {
+    setState(prev => (prev.activeWorkout
+      ? { ...prev, activeWorkout: swapWithBackupInSession(prev.activeWorkout, exerciseId) }
+      : prev));
+  }, []);
+
   const removeExercise = useCallback((exerciseId: string) => {
     setState(prev => {
       if (!prev.activeWorkout) return prev;
@@ -499,7 +500,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (!prev.activeWorkout) return prev;
 
       const isEditing = prev.activeWorkout.isEditingPast;
-      const completedWorkout: WorkoutSession = { ...prev.activeWorkout };
+      const completedWorkout: WorkoutSession = withoutBackups(prev.activeWorkout);
       delete completedWorkout.isEditingPast;
 
       if (!isEditing) {
@@ -511,7 +512,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
       let newHistory;
       if (isEditing) {
-        newHistory = prev.history.map(w => w.id === completedWorkout.id ? completedWorkout : w);
+        // A workout logged afterwards on the iPhone is not in the history yet.
+        newHistory = [...prev.history.filter(w => w.id !== completedWorkout.id), completedWorkout]
+          .sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime());
       } else {
         newHistory = [completedWorkout, ...prev.history];
       }
@@ -574,6 +577,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     removeExercise,
     moveExercise,
     replaceExercise,
+    swapWithBackup,
     finishWorkout,
     cancelWorkout,
     deleteWorkoutFromHistory,
@@ -615,6 +619,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     removeExercise,
     moveExercise,
     replaceExercise,
+    swapWithBackup,
     finishWorkout,
     cancelWorkout,
     deleteWorkoutFromHistory,

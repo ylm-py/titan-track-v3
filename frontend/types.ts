@@ -31,6 +31,13 @@ export interface ExerciseTarget {
   note?: string; // e.g. "start 40–50 kg"
 }
 
+// The exercise to do when the machine is taken.
+export interface BackupExercise {
+  exerciseId: string;
+  name: string;
+  muscleGroup?: MuscleGroup;
+}
+
 export interface LoggedExercise {
   id: string;
   exerciseId: string;
@@ -38,6 +45,9 @@ export interface LoggedExercise {
   muscleGroup?: MuscleGroup;
   sets: WorkoutSet[];
   target?: ExerciseTarget;
+  // Only while the workout is running: what to swap to, or the planned exercise after a swap.
+  backup?: BackupExercise;
+  isBackup?: boolean;
 }
 
 export interface WorkoutSession {
@@ -47,6 +57,13 @@ export interface WorkoutSession {
   exercises: LoggedExercise[];
   durationMinutes: number;
   isEditingPast?: boolean;
+  deload?: boolean; // done in a deload week: left out when suggesting the next weight
+}
+
+// How fast bodyweight should change, in kg per week. Negative is losing.
+export interface WeightPace {
+  min: number;
+  max: number;
 }
 
 export interface UserProfile {
@@ -56,6 +73,7 @@ export interface UserProfile {
   weight: number; // kg
   goalWeight: number; // kg
   preferredWorkoutTime?: string; // HH:mm
+  weightPace?: WeightPace;
 }
 
 export interface TemplateExercise extends ExerciseTarget {
@@ -63,6 +81,7 @@ export interface TemplateExercise extends ExerciseTarget {
   name: string;
   muscleGroup?: MuscleGroup;
   targetSets: number;
+  backup?: BackupExercise;
 }
 
 export interface WorkoutTemplate {
@@ -84,11 +103,19 @@ export interface ProgramDay {
   label: string;
 }
 
+// One day that differs from the weekly plan: a session moved, skipped or added.
+export interface PlanChange {
+  date: string; // local day, yyyy-MM-dd
+  templateId?: string | null; // missing or null = rest day
+}
+
 export interface Program {
   id: string;
   name: string;
   days: ProgramDay[]; // exactly 7, indexed by weekday 0…6
   createdAt: string; // ISO string
+  changes?: PlanChange[];
+  deloadStart?: string; // first day of a deload week, yyyy-MM-dd
 }
 
 export interface AppState {

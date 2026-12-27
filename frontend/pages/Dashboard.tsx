@@ -5,6 +5,7 @@ import { useAppContext } from '../context/AppContext';
 import AnimatedNumber from '../components/AnimatedNumber';
 import type { WorkoutTemplate } from '../types';
 import { findTodaysWorkout, isWorkingSet, workSets } from '../utils/exercises';
+import { isDeloadOn, templateOn } from '../utils/plan';
 import WorkoutDoneCard from '../components/WorkoutDoneCard';
 
 const Dashboard: React.FC = () => {
@@ -20,11 +21,7 @@ const Dashboard: React.FC = () => {
   const weekStart = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const workoutsThisWeek = history.filter(session => new Date(session.date).getTime() >= weekStart).length;
 
-  const todayWeekday = new Date().getDay();
-  const todayDay = program?.days.find(day => day.weekday === todayWeekday) ?? null;
-  const todayTemplate = todayDay?.templateId
-    ? templates.find(template => template.id === todayDay.templateId) ?? null
-    : null;
+  const todayTemplate = templateOn(program, templates, new Date());
   const todaysWorkout = findTodaysWorkout(history);
 
   const handleStartEmpty = () => {
@@ -122,7 +119,7 @@ const Dashboard: React.FC = () => {
                   <CalendarDays size={24} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-brand text-xs uppercase tracking-wide font-semibold">{program.name}</p>
+                  <p className="text-brand text-xs uppercase tracking-wide font-semibold">{isDeloadOn(program, new Date()) ? 'Deload week' : program.name}</p>
                   <h3 className="font-display font-bold text-xl uppercase tracking-wide text-ink leading-none mt-0.5 truncate">{todayTemplate.name}</h3>
                   <p className="text-muted text-sm mt-1">{todayTemplate.exercises.length} exercises scheduled</p>
                 </div>

@@ -11,6 +11,7 @@ export interface ExerciseLogEntry {
   sets: WorkoutSet[]; // ticked sets with reps, without warm-ups
   missedCount: number;
   openCount: number; // planned but never ticked
+  isDeload?: boolean;
 }
 
 export interface ExerciseRecord {
@@ -36,6 +37,7 @@ export const getExerciseEntries = (
       sets: planned.filter(isWorkingSet),
       missedCount: planned.filter(set => !isWorkingSet(set) && !isOpenSet(set)).length,
       openCount: planned.filter(isOpenSet).length,
+      isDeload: session.deload ?? false,
     }];
   })
   .sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime());
