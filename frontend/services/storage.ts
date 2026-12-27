@@ -22,8 +22,13 @@ const isUserProfile = (value: unknown): boolean => {
     && typeof value.height === 'number'
     && typeof value.weight === 'number'
     && typeof value.goalWeight === 'number'
-    && (value.preferredWorkoutTime === undefined || typeof value.preferredWorkoutTime === 'string');
+    && (value.preferredWorkoutTime === undefined || typeof value.preferredWorkoutTime === 'string')
+    && (value.weightPace === undefined
+      || (isRecord(value.weightPace) && typeof value.weightPace.min === 'number' && typeof value.weightPace.max === 'number'));
 };
+
+const isBackup = (value: unknown): boolean =>
+  value === undefined || (isRecord(value) && typeof value.exerciseId === 'string' && typeof value.name === 'string');
 
 const isWorkoutSet = (value: unknown): boolean =>
   isRecord(value)
@@ -39,7 +44,8 @@ const isLoggedExercise = (value: unknown): boolean =>
   && typeof value.id === 'string'
   && typeof value.exerciseId === 'string'
   && Array.isArray(value.sets)
-  && value.sets.every(isWorkoutSet);
+  && value.sets.every(isWorkoutSet)
+  && isBackup(value.backup);
 
 const isWorkoutSession = (value: unknown): boolean =>
   isRecord(value)
@@ -58,7 +64,8 @@ const isTemplateExercise = (value: unknown): boolean =>
   && typeof value.targetSets === 'number'
   && (value.reps === undefined || typeof value.reps === 'string')
   && (value.restSeconds === undefined || typeof value.restSeconds === 'number')
-  && (value.note === undefined || typeof value.note === 'string');
+  && (value.note === undefined || typeof value.note === 'string')
+  && isBackup(value.backup);
 
 const isWorkoutTemplate = (value: unknown): boolean =>
   isRecord(value)
@@ -80,13 +87,20 @@ const isProgramDay = (value: unknown): boolean =>
   && typeof value.label === 'string'
   && (value.templateId === null || typeof value.templateId === 'string');
 
+const isPlanChange = (value: unknown): boolean =>
+  isRecord(value)
+  && typeof value.date === 'string'
+  && (value.templateId === undefined || value.templateId === null || typeof value.templateId === 'string');
+
 const isProgram = (value: unknown): boolean =>
   isRecord(value)
   && typeof value.id === 'string'
   && typeof value.name === 'string'
   && typeof value.createdAt === 'string'
   && Array.isArray(value.days)
-  && value.days.every(isProgramDay);
+  && value.days.every(isProgramDay)
+  && (value.changes === undefined || (Array.isArray(value.changes) && value.changes.every(isPlanChange)))
+  && (value.deloadStart === undefined || typeof value.deloadStart === 'string');
 
 const isAppState = (value: unknown): value is Omit<AppState, 'templates' | 'bodyweightLog' | 'program'> & { templates?: unknown; bodyweightLog?: unknown; program?: unknown } =>
   isRecord(value)

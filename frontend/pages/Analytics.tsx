@@ -1,17 +1,18 @@
 import React, { useMemo } from 'react';
 import {
-  LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie
+  LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, ReferenceLine, Tooltip, ResponsiveContainer, PieChart, Pie
 } from 'recharts';
 import { Activity, TrendingUp, Calendar } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useExerciseCatalog } from '../context/ExerciseCatalogContext';
 import { getLoggedExerciseDetails, isWorkingSet } from '../utils/exercises';
+import { paceStatus, weeklyRate } from '../utils/weightTrend';
 import { formatBodyweight, formatCompact, formatKg, formatNumber } from '../utils/format';
 
 const CHART_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4'];
 
 const Analytics: React.FC = () => {
-  const { history, bodyweightLog } = useAppContext();
+  const { history, bodyweightLog, profile } = useAppContext();
   const { exercises } = useExerciseCatalog();
 
   // Calculate Volume per Session
@@ -63,6 +64,10 @@ const Analytics: React.FC = () => {
       weight: entry.weight,
     }));
   }, [bodyweightLog]);
+  const rate = useMemo(() => weeklyRate(bodyweightLog), [bodyweightLog]);
+  // A goal far away would press the whole line flat, so it is only drawn within 15 kg.
+  const lastWeight = weightTrendData.at(-1)?.weight ?? 0;
+  const goalLine = profile && profile.goalWeight > 0 && Math.abs(profile.goalWeight - lastWeight) <= 15 ? profile.goalWeight : null;
 
 
   if (history.length === 0) {
@@ -160,7 +165,17 @@ const Analytics: React.FC = () => {
       {/* Body Weight Trend */}
       {weightTrendData.length > 1 && (
         <section className="bg-surface border border-line p-4 md:p-6 rounded-2xl shadow-plate">
-          <h3 className="font-display text-lg font-bold text-ink mb-6 uppercase tracking-wide">Body Weight Trend</h3>
+          <h3 className="font-display text-lg font-bold text-ink uppercase tracking-wide">Body Weight Trend</h3>
+          <p className="text-sm text-muted mt-1 mb-6">
+            {rate === null ? 'Three weigh-ins over at least a week show your weekly rate.' : (
+              <>
+                <span className="font-mono text-ink">{rate > 0 ? '+' : ''}{formatNumber(rate, 2)} kg</span> per week over the last 4 weeks
+                {profile?.weightPace && (
+                  <>. <span className={paceStatus(rate, profile.weightPace) === 'On track' ? 'text-ok font-semibold' : 'text-brand font-semibold'}>{paceStatus(rate, profile.weightPace)}</span></>
+                )}
+              </>
+            )}
+          </p>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={weightTrendData} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
@@ -172,6 +187,9 @@ const Analytics: React.FC = () => {
                   itemStyle={{ color: '#10b981' }}
                   formatter={(value) => [formatBodyweight(Number(value ?? 0)), 'Weight']}
                 />
+                {goalLine !== null && (
+                  <ReferenceLine y={goalLine} stroke="#f97316" strokeDasharray="5 4" ifOverflow="extendDomain" label={{ value: `Goal ${formatNumber(goalLine, 2)} kg`, position: 'insideBottomLeft', fill: '#f97316', fontSize: 12 }} />
+                )}
                 <Line type="monotone" dataKey="weight" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981', strokeWidth: 0 }} activeDot={{ r: 6 }} />
               </LineChart>
             </ResponsiveContainer>

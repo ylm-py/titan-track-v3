@@ -152,6 +152,26 @@ export const replaceExerciseInSession = (session: WorkoutSession, loggedExercise
   };
 };
 
+// Swaps in the planned backup, or swaps back. Keeps the number of sets and the target.
+export const swapWithBackupInSession = (session: WorkoutSession, loggedExerciseId: string): WorkoutSession => {
+  const current = session.exercises.find(exercise => exercise.id === loggedExerciseId);
+  const backup = current?.backup;
+  if (!backup || session.exercises.some(exercise => exercise.exerciseId === backup.exerciseId)) return session;
+  return updateExercise(session, loggedExerciseId, ({ muscleGroup, isBackup, ...exercise }) => ({
+    ...exercise,
+    ...backup,
+    backup: { exerciseId: exercise.exerciseId, name: exercise.name ?? exercise.exerciseId, ...(muscleGroup ? { muscleGroup } : {}) },
+    ...(isBackup ? {} : { isBackup: true }),
+    sets: freshSets(workSets(exercise.sets).length),
+  }));
+};
+
+// A finished workout does not need the backups any more.
+export const withoutBackups = (session: WorkoutSession): WorkoutSession => ({
+  ...session,
+  exercises: session.exercises.map(({ backup: _backup, isBackup: _isBackup, ...exercise }) => exercise),
+});
+
 const updateExercise = (
   session: WorkoutSession,
   loggedExerciseId: string,
@@ -221,14 +241,17 @@ export const getExerciseStats = (
     .filter(session => session.id !== excludeSessionId)
     .sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime());
 
+  // A deload week is easy on purpose, so "last" is the workout before it when there is one.
+  let lastIsDeload = false;
   for (const session of sessions) {
     for (const loggedExercise of session.exercises) {
       if (loggedExercise.exerciseId !== exerciseId) continue;
 
       const completedSets = loggedExercise.sets.filter(isWorkingSet);
-      if (!stats.lastDate && completedSets.length > 0) {
+      if (completedSets.length > 0 && (!stats.lastDate || (lastIsDeload && !session.deload))) {
         stats.lastSets = completedSets;
         stats.lastDate = session.date;
+        lastIsDeload = session.deload ?? false;
       }
 
       for (const set of completedSets) {
@@ -274,11 +297,13 @@ export const formatTarget = (sets: number, target: ExerciseTarget | undefined): 
   ].filter(Boolean).join(' · ');
 };
 
-export const buildSessionFromTemplate = (template: WorkoutTemplate): WorkoutSession => ({
+// In a deload week half of the sets go; the weights stay the same.
+export const buildSessionFromTemplate = (template: WorkoutTemplate, isDeload = false): WorkoutSession => ({
   id: `ws_${createId()}`,
   date: new Date().toISOString(),
   name: template.name,
   durationMinutes: 0,
+  ...(isDeload ? { deload: true } : {}),
   exercises: template.exercises.map(templateExercise => {
     const target = cleanTarget(templateExercise);
     return {
@@ -286,13 +311,9 @@ export const buildSessionFromTemplate = (template: WorkoutTemplate): WorkoutSess
       exerciseId: templateExercise.exerciseId,
       name: templateExercise.name,
       muscleGroup: templateExercise.muscleGroup,
-      sets: Array.from({ length: Math.max(1, templateExercise.targetSets) }, () => ({
-        id: `set_${createId()}`,
-        reps: 0,
-        weight: 0,
-        completed: false,
-      })),
+      sets: freshSets(isDeload ? Math.ceil(templateExercise.targetSets / 2) : templateExercise.targetSets),
       ...(hasTarget(target) ? { target } : {}),
+      ...(templateExercise.backup ? { backup: templateExercise.backup } : {}),
     };
   }),
 });
@@ -313,6 +334,7 @@ export const templateFromSession = (
       muscleGroup: details.muscleGroup,
       targetSets: Math.max(1, workSets(loggedExercise.sets).length),
       ...cleanTarget(loggedExercise.target ?? {}),
+      ...(loggedExercise.backup ? { backup: loggedExercise.backup } : {}),
     };
   }),
 });

@@ -58,6 +58,7 @@ const WorkoutLogger: React.FC = () => {
     removeSet, 
     removeExercise, 
     moveExercise,
+    swapWithBackup,
     replaceExercise,
     finishWorkout, 
     cancelWorkout,
@@ -318,6 +319,10 @@ const WorkoutLogger: React.FC = () => {
         <p className="text-xs text-faint mb-4">Couldn't do a set? Leave reps at 0 and tick it: it's marked missed and not counted. Tap a set's number to make it a warm-up.</p>
       )}
 
+      {activeWorkout.deload && (
+        <p className="text-sm text-brand mb-4">Deload week: same weights, half the sets. Leave every set feeling easy.</p>
+      )}
+
       {/* Exercises List */}
       <div className="space-y-6">
         {activeWorkout.exercises.length === 0 ? (
@@ -333,7 +338,12 @@ const WorkoutLogger: React.FC = () => {
             const hasPr = loggedEx.sets.some(isPr);
             const planned = workSets(loggedEx.sets);
             const equipment = exercises.find(exercise => exercise.id === loggedEx.exerciseId)?.equipment ?? '';
-            const suggestion = activeWorkout.isEditingPast
+            // Gone once a set is ticked, because swapping starts the sets again.
+            const backup = loggedEx.sets.every(isOpenSet)
+              && !activeWorkout.exercises.some(exercise => exercise.exerciseId === loggedEx.backup?.exerciseId)
+              ? loggedEx.backup
+              : undefined;
+            const suggestion = activeWorkout.isEditingPast || activeWorkout.deload
               ? null
               : suggestWeight(getExerciseEntries(history, loggedEx.exerciseId, activeWorkout.id), loggedEx.target, equipment);
             const showsSuggestion = suggestion !== null && planned.some(set => isOpenSet(set) && suggestionChanges(suggestion, set));
@@ -398,6 +408,16 @@ const WorkoutLogger: React.FC = () => {
                     <span className="text-xs font-semibold uppercase tracking-wide text-brand mr-2">Target</span>
                     {formatTarget(planned.length, loggedEx.target)}
                   </div>
+                )}
+
+                {backup && (
+                  <button
+                    onClick={() => swapWithBackup(loggedEx.id)}
+                    className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-left text-ink border-b border-line hover:bg-brand/5 transition-colors cursor-pointer"
+                  >
+                    <Repeat size={15} className="text-brand shrink-0" />
+                    <span><span className="text-muted">{loggedEx.isBackup ? 'Back to' : 'Machine taken?'}</span> <span className="capitalize">{backup.name}</span></span>
+                  </button>
                 )}
 
                 {showsSuggestion && (
