@@ -21,6 +21,13 @@ struct HistoryCard: View {
                         }
                         .font(AppFont.body(14, relativeTo: .subheadline))
                         .foregroundStyle(Color.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        if session.isDeload {
+                            Text("Deload week")
+                                .font(AppFont.body(13, .medium, relativeTo: .caption))
+                                .foregroundStyle(Color.brand)
+                        }
                     }
                 }
                 .buttonStyle(.plain)

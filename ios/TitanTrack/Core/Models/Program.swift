@@ -7,6 +7,10 @@ nonisolated struct Program: Codable, Equatable, Identifiable, Sendable {
     /// Exactly 7 days, indexed by weekday 0…6.
     var days: [ProgramDay]
     var createdAt: String
+    /// Days that differ from the weekly plan. Nil when there are none.
+    var changes: [PlanChange]?
+    /// The first day of a deload week, as a `DayKey`.
+    var deloadStart: String?
 
     init(id: String = RecordID.make("prog"), name: String, days: [ProgramDay], createdAt: String = ISODate.string(from: .now)) {
         self.id = id

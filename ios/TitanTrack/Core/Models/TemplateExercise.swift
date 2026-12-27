@@ -10,14 +10,16 @@ nonisolated struct TemplateExercise: Codable, Equatable, Identifiable, Sendable 
     var reps: String?
     var restSeconds: Int?
     var note: String?
+    var backup: BackupExercise?
 
     var id: String { exerciseId }
 
-    init(exerciseId: String, name: String, muscleGroup: String?, targetSets: Int, target: ExerciseTarget = ExerciseTarget()) {
+    init(exerciseId: String, name: String, muscleGroup: String?, targetSets: Int, target: ExerciseTarget = ExerciseTarget(), backup: BackupExercise? = nil) {
         self.exerciseId = exerciseId
         self.name = name
         self.muscleGroup = muscleGroup
         self.targetSets = targetSets
+        self.backup = backup
         self.target = target
     }
 
@@ -30,6 +32,7 @@ nonisolated struct TemplateExercise: Codable, Equatable, Identifiable, Sendable 
         reps = try container.decodeIfPresent(String.self, forKey: .reps)
         restSeconds = try container.decodeIntIfPresent(forKey: .restSeconds)
         note = try container.decodeIfPresent(String.self, forKey: .note)
+        backup = try container.decodeIfPresent(BackupExercise.self, forKey: .backup)
     }
 
     var target: ExerciseTarget {

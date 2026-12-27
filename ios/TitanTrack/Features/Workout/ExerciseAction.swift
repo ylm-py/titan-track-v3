@@ -5,6 +5,7 @@ enum ExerciseAction {
     case moveUp
     case moveDown
     case swap
+    case swapWithBackup
     case remove
     case showDetails
     case addSet
@@ -12,6 +13,7 @@ enum ExerciseAction {
     case toggleWarmup(WorkoutSet.ID)
     case apply(WeightSuggestion)
     case removeSet(WorkoutSet.ID)
+    case copySet(WorkoutSet.ID)
     case toggleSet(WorkoutSet.ID)
     case edit(WorkoutSet.ID, reps: Int, weight: Double)
 }

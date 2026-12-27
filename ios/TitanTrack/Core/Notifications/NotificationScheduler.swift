@@ -7,6 +7,8 @@ import UserNotifications
 enum NotificationScheduler {
     private static let restID = "rest-end"
     private static let reminderPrefix = "reminder-"
+    /// iOS keeps at most 64 planned notifications per app.
+    private static let reminderDays = 28
 
     @discardableResult
     static func requestAuthorization() async -> Bool {
@@ -31,25 +33,28 @@ enum NotificationScheduler {
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [restID])
     }
 
-    /// One repeating reminder per training day of the plan, at the chosen time.
-    static func scheduleReminders(for state: AppState, settings: ReminderSettings) async {
+    /// One reminder per training day for the next four weeks, at the chosen time. They have
+    /// dates instead of repeating every week, so a moved or skipped session is right. The
+    /// app plans them again each day it is opened.
+    static func scheduleReminders(for state: AppState, settings: ReminderSettings, now: Date = .now) async {
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: (0..<7).map { "\(reminderPrefix)\($0)" })
-        guard settings.isEnabled, let program = state.program else { return }
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(reminderPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+        guard settings.isEnabled, state.program != nil else { return }
 
-        for day in program.days {
-            guard let template = state.template(withID: day.templateId) else { continue }
+        let calendar = Calendar.current
+        for offset in 0..<reminderDays {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: now),
+                  let time = calendar.date(bySettingHour: settings.hour, minute: settings.minute, second: 0, of: day), time > now,
+                  let template = state.plannedTemplate(on: day) else { continue }
             let content = UNMutableNotificationContent()
             content.title = "Workout today"
-            content.body = "\(template.name) · \(template.exercises.count) exercises"
+            content.body = "\(template.name) · \(template.exercises.count) exercises\(state.isDeload(on: day) ? " · deload week" : "")"
             content.sound = .default
 
-            var components = DateComponents()
-            components.weekday = day.weekday + 1
-            components.hour = settings.hour
-            components.minute = settings.minute
-            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-            let request = UNNotificationRequest(identifier: "\(reminderPrefix)\(day.weekday)", content: content, trigger: trigger)
+            let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: time)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+            let request = UNNotificationRequest(identifier: "\(reminderPrefix)\(DayKey.make(day))", content: content, trigger: trigger)
             try? await center.add(request)
         }
     }

@@ -20,6 +20,7 @@ struct SetRow: View {
     var focusedField: FocusState<SetField?>.Binding
     let onToggle: () -> Void
     let onToggleWarmup: () -> Void
+    let onCopy: () -> Void
     let onDelete: () -> Void
     let onEdit: (Int, Double) -> Void
 
@@ -35,6 +36,7 @@ struct SetRow: View {
         focusedField: FocusState<SetField?>.Binding,
         onToggle: @escaping () -> Void,
         onToggleWarmup: @escaping () -> Void,
+        onCopy: @escaping () -> Void,
         onDelete: @escaping () -> Void,
         onEdit: @escaping (Int, Double) -> Void
     ) {
@@ -46,6 +48,7 @@ struct SetRow: View {
         self.focusedField = focusedField
         self.onToggle = onToggle
         self.onToggleWarmup = onToggleWarmup
+        self.onCopy = onCopy
         self.onDelete = onDelete
         self.onEdit = onEdit
         _weight = State(initialValue: set.weight)
@@ -60,6 +63,7 @@ struct SetRow: View {
                     systemImage: set.isWarmup ? "number" : "flame",
                     action: onToggleWarmup
                 )
+                Button("Copy \(name)", systemImage: "plus.square.on.square", action: onCopy)
                 Button("Delete \(name)", systemImage: "trash", role: .destructive, action: onDelete)
                     .disabled(canDelete == false)
             } label: {
@@ -105,6 +109,7 @@ struct SetRow: View {
         .overlay {
             RoundedRectangle(cornerRadius: Theme.smallCornerRadius).strokeBorder(rowBorder, lineWidth: 1)
         }
+        .modifier(SwipeActionsModifier(canDelete: canDelete, onCopy: onCopy, onDelete: onDelete))
         .onChange(of: weight) { commit() }
         .onChange(of: reps) { commit() }
         .onChange(of: set) { _, newValue in

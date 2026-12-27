@@ -13,7 +13,9 @@ struct PlanView: View {
                     VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
                         PageHeader(eyebrow: "Your plan", title: "Program")
                         if let program = store.state.program {
-                            PlanTodaySection(program: program, onStart: start)
+                            PlanTodaySection(onStart: start)
+                            UpcomingDaysSection(program: program, onChange: change)
+                            DeloadSection(program: program, onChange: change)
                             PlanWeekSection(program: program, onAssign: assign, onRemove: removePlan)
                         } else {
                             VStack(spacing: Theme.spacing) {
@@ -42,6 +44,14 @@ struct PlanView: View {
 
     private func removePlan() {
         store.update { $0.program = nil }
+    }
+
+    private func change(_ edit: (inout Program) -> Void) {
+        store.update { state in
+            guard var program = state.program else { return }
+            edit(&program)
+            state.program = program
+        }
     }
 
     private func assign(_ templateID: String?, to weekday: Int) {

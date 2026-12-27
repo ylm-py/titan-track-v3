@@ -7,6 +7,7 @@ struct RootView: View {
     @Environment(WorkoutController.self) private var workout
     @Environment(Navigator.self) private var navigator
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.appServices) private var services
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
 
     var body: some View {
@@ -48,6 +49,7 @@ struct RootView: View {
             Task { await store.saveNow() }
         case .active:
             workout.restore()
+            if store.isLoaded { services?.rescheduleReminders() }
         default:
             break
         }

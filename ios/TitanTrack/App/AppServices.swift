@@ -11,6 +11,7 @@ final class AppServices {
     let workout: WorkoutController
     private let notificationDelegate = NotificationDelegate()
     private var lastReminderInputs: ReminderInputs?
+    private var reminderTask: Task<Void, Never>?
 
     /// Returns nil when GoogleService-Info.plist is missing (it is not in git).
     static func make() -> AppServices? {
@@ -34,10 +35,14 @@ final class AppServices {
     /// Reminders depend on the plan, the routine names and the settings.
     func rescheduleReminders(force: Bool = false) {
         let state = store.state
-        let inputs = ReminderInputs(program: state.program, templates: state.templates.map { "\($0.id)|\($0.name)|\($0.exercises.count)" }, settings: .load())
+        let inputs = ReminderInputs(program: state.program, templates: state.templates.map { "\($0.id)|\($0.name)|\($0.exercises.count)" }, settings: .load(), day: DayKey.make(.now))
         guard force || inputs != lastReminderInputs else { return }
         lastReminderInputs = inputs
-        Task { await NotificationScheduler.scheduleReminders(for: state, settings: inputs.settings) }
+        // One after the other, so an older plan can never overwrite a newer one.
+        reminderTask = Task { [previous = reminderTask] in
+            await previous?.value
+            await NotificationScheduler.scheduleReminders(for: state, settings: inputs.settings)
+        }
     }
 
     private func stateDidChange(_ state: AppState) {

@@ -4,6 +4,7 @@ import SwiftUI
 struct TrainingSettingsCard: View {
     @AppStorage(ReminderSettings.enabledKey) private var remindersOn = false
     @AppStorage(ReminderSettings.timeKey) private var reminderTime = "17:00"
+    @AppStorage(KeepScreenOnModifier.storageKey) private var keepScreenOn = true
     @AppStorage(WorkoutController.defaultRestKey) private var defaultRest = 90
     let onRemindersChanged: (Bool) async -> Bool
     let onTimeChanged: () -> Void
@@ -21,6 +22,7 @@ struct TrainingSettingsCard: View {
                 }
             }
             .pickerStyle(.menu)
+            Toggle("Keep the screen on during a workout", isOn: $keepScreenOn)
             Text("Reminders fire on the training days of your plan. The default rest is used when a routine has no rest target.")
                 .font(AppFont.body(13, relativeTo: .caption))
                 .foregroundStyle(Color.faint)

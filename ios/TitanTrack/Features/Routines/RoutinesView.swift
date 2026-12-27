@@ -64,12 +64,7 @@ struct RoutinesView: View {
         guard let template = pendingDeletion else { return }
         store.update { state in
             state.templates.removeAll { $0.id == template.id }
-            guard var program = state.program else { return }
-            for index in program.days.indices where program.days[index].templateId == template.id {
-                program.days[index].templateId = nil
-                program.days[index].label = "Rest"
-            }
-            state.program = program
+            state.program?.removeTemplate(template.id)
         }
         pendingDeletion = nil
     }

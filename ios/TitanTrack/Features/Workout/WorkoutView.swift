@@ -11,6 +11,7 @@ struct WorkoutView: View {
     @State private var isConfirmingFinish = false
     @State private var isConfirmingDiscard = false
     @State private var savedRoutineName: String?
+    @State private var undo: WorkoutUndo?
     @FocusState private var focusedField: SetField?
 
     var body: some View {
@@ -18,9 +19,12 @@ struct WorkoutView: View {
             if let session = store.state.activeWorkout {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
-                        Text("Sets start with last time's numbers: beat them. Couldn't do a set? Set reps to 0 and tick it: it's marked missed. Tap a set's number to make it a warm-up.")
+                        if session.isEditingPast == true {
+                            PastWorkoutCard(session: session)
+                        }
+                        Text(tip(for: session))
                             .font(AppFont.body(13, relativeTo: .footnote))
-                            .foregroundStyle(Color.faint)
+                            .foregroundStyle(session.isDeload ? Color.brand : Color.faint)
                         if session.exercises.isEmpty {
                             EmptyCard(systemImage: "dumbbell", title: "No exercises yet", message: "Tap the button below to start.")
                         }
@@ -46,8 +50,19 @@ struct WorkoutView: View {
                     WorkoutTopBar(session: session, onMinimize: dismiss.callAsFunction, onFinish: { isConfirmingFinish = true })
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    RestTimerBar()
+                    VStack(spacing: 0) {
+                        if let undo {
+                            UndoBar(message: undo.message, onUndo: restoreDeleted)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
+                        RestTimerBar()
+                    }
                 }
+                .task(id: undo) {
+                    guard undo != nil, (try? await Task.sleep(for: UndoBar.duration)) != nil else { return }
+                    withAnimation { undo = nil }
+                }
+                .keepScreenOn(while: session.isEditingPast != true)
                 .toolbarVisibility(.hidden, for: .navigationBar)
                 .toolbar {
                     ToolbarItemGroup(placement: .keyboard) {
@@ -58,7 +73,7 @@ struct WorkoutView: View {
                 .appBackground()
                 .sensoryFeedback(.success, trigger: workout.restFinishedCount)
                 .sheet(item: $picker) { mode in
-                    ExercisePickerView(title: mode.title, replacing: exercise(for: mode, in: session), onPick: { pick($0, mode: mode) })
+                    ExercisePickerView(title: mode.title, replacing: exercise(for: mode, in: session), hiding: hiddenExercises(for: mode, in: session), onPick: { pick($0, mode: mode) })
                 }
                 .sheet(item: $details) { route in
                     NavigationStack {
@@ -96,6 +111,16 @@ struct WorkoutView: View {
         }
     }
 
+    private static let tip = "Sets start with last time's numbers: beat them. Couldn't do a set? Set reps to 0 and tick it: it's marked missed. Swipe a set left to delete it, right to copy it. Tap its number for a warm-up."
+    private static let deloadTip = "Deload week: same weights, half the sets. Leave every set feeling easy. The next normal workout starts from your last normal one."
+
+    private static let pastTip = "Correct the numbers, tick the sets you did, then tap Finish. New sets start with your numbers from before that day."
+
+    private func tip(for session: WorkoutSession) -> String {
+        if session.isEditingPast == true { return Self.pastTip }
+        return session.isDeload ? Self.deloadTip : Self.tip
+    }
+
     private var isShowingSavedAlert: Binding<Bool> {
         Binding { savedRoutineName != nil } set: { if $0 == false { savedRoutineName = nil } }
     }
@@ -115,13 +140,22 @@ struct WorkoutView: View {
         case .moveUp: workout.update { $0.moveExercise(id: exercise.id, by: -1) }
         case .moveDown: workout.update { $0.moveExercise(id: exercise.id, by: 1) }
         case .swap: picker = .replace(exercise.id)
-        case .remove: workout.update { $0.removeExercise(id: exercise.id) }
+        case .swapWithBackup:
+            workout.update(focusing: exercise.id) { [history = store.state.history] in $0.swapWithBackup(id: exercise.id, history: history) }
+        case .remove:
+            let index = store.state.activeWorkout?.exercises.firstIndex { $0.id == exercise.id }
+            workout.update { $0.removeExercise(id: exercise.id) }
+            withAnimation { undo = index.map { .exercise(exercise, index: $0) } }
         case .showDetails: details = ExerciseRoute(exercise)
         case .addWarmup: workout.update(focusing: exercise.id) { $0.addWarmup(toExercise: exercise.id) }
         case .toggleWarmup(let setID): workout.update { $0.toggleWarmup(id: setID, inExercise: exercise.id) }
         case .apply(let suggestion): workout.update(focusing: exercise.id) { $0.apply(suggestion, toExercise: exercise.id) }
         case .addSet: workout.update(focusing: exercise.id) { $0.addSet(toExercise: exercise.id) }
-        case .removeSet(let setID): workout.update { $0.removeSet(id: setID, fromExercise: exercise.id) }
+        case .copySet(let setID): workout.update(focusing: exercise.id) { $0.copySet(id: setID, inExercise: exercise.id) }
+        case .removeSet(let setID):
+            guard exercise.sets.count > 1, let index = exercise.sets.firstIndex(where: { $0.id == setID }) else { return }
+            workout.update { $0.removeSet(id: setID, fromExercise: exercise.id) }
+            withAnimation { undo = .set(exercise.sets[index], index: index, exerciseID: exercise.id) }
         case .toggleSet(let setID): workout.toggleSet(setID, in: exercise)
         case .edit(let setID, let reps, let weight):
             workout.update(focusing: exercise.id) { session in
@@ -131,6 +165,18 @@ struct WorkoutView: View {
                 session.exercises[e].sets[s].weight = weight
             }
         }
+    }
+
+    private func restoreDeleted() {
+        guard let undo else { return }
+        workout.update { $0.restore(undo) }
+        withAnimation { self.undo = nil }
+    }
+
+    /// Swapping to an exercise that is already in the workout does nothing.
+    private func hiddenExercises(for mode: ExercisePickerMode, in session: WorkoutSession) -> Set<String> {
+        if case .add = mode { return [] }
+        return Set(session.exercises.map(\.exerciseId))
     }
 
     private func pick(_ exercise: Exercise, mode: ExercisePickerMode) {
@@ -148,7 +194,9 @@ struct WorkoutView: View {
 
     private func finishMessage(for session: WorkoutSession) -> String {
         let open = session.totalSetCount - session.finishedSetCount
-        return open > 0 ? "\(open) \(open == 1 ? "set is" : "sets are") not ticked and will not count." : "Great session."
+        if open > 0 { return "\(open) \(open == 1 ? "set is" : "sets are") not ticked and will not count." }
+        guard session.isEditingPast == true else { return "Great session." }
+        return "It will be saved on \(session.startDate.formatted(.dateTime.weekday(.wide).day().month(.wide)))."
     }
 
     private func finish() {

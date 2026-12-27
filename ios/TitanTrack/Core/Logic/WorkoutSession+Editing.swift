@@ -3,10 +3,15 @@ import Foundation
 /// Editing rules for a workout in progress. Ported from `frontend/utils/exercises.ts`
 /// so both apps behave the same way.
 nonisolated extension WorkoutSession {
-    /// Builds a fresh workout from a routine, copying each exercise's targets.
-    /// A new workout from a routine. Each set starts with the weight and reps of the
-    /// same set last time, so you only change what you beat.
-    static func from(_ template: WorkoutTemplate, startingAt start: Date = .now, history: [WorkoutSession] = []) -> WorkoutSession {
+    /// A new workout from a routine, copying each exercise's targets. Each set starts with
+    /// the weight and reps of the same set last time, so you only change what you beat.
+    /// In a deload week the weights stay and half of the sets go.
+    static func from(
+        _ template: WorkoutTemplate,
+        startingAt start: Date = .now,
+        history: [WorkoutSession] = [],
+        isDeload: Bool = false
+    ) -> WorkoutSession {
         WorkoutSession(
             date: ISODate.string(from: start),
             name: template.name,
@@ -17,12 +22,14 @@ nonisolated extension WorkoutSession {
                     name: exercise.name,
                     muscleGroup: exercise.muscleGroup,
                     sets: WorkoutSet.starting(
-                        count: exercise.targetSets,
-                        from: ExerciseHistory(exerciseID: exercise.exerciseId, sessions: history).entries.first
+                        count: isDeload ? (exercise.targetSets + 1) / 2 : exercise.targetSets,
+                        from: ExerciseHistory(exerciseID: exercise.exerciseId, sessions: history, before: start).last
                     ),
-                    target: target.isEmpty ? nil : target
+                    target: target.isEmpty ? nil : target,
+                    backup: exercise.backup
                 )
-            }
+            },
+            deload: isDeload ? true : nil
         )
     }
 
@@ -44,14 +51,31 @@ nonisolated extension WorkoutSession {
         exercises[index].muscleGroup = exercise.muscleGroup
         exercises[index].sets = WorkoutSet.starting(
             count: exercises[index].workSets.count,
-            from: ExerciseHistory(exerciseID: exercise.id, sessions: history).entries.first
+            from: ExerciseHistory(exerciseID: exercise.id, sessions: history).last
+        )
+    }
+
+    /// Swaps in the planned backup, or swaps back. Keeps the number of sets and the target;
+    /// the weights are the ones from last time with that exercise.
+    mutating func swapWithBackup(id: LoggedExercise.ID, history: [WorkoutSession] = []) {
+        guard let index = exercises.firstIndex(where: { $0.id == id }), let backup = exercises[index].backup,
+              exercises.contains(where: { $0.exerciseId == backup.exerciseId }) == false else { return }
+        let current = exercises[index]
+        exercises[index].exerciseId = backup.exerciseId
+        exercises[index].name = backup.name
+        exercises[index].muscleGroup = backup.muscleGroup
+        exercises[index].backup = BackupExercise(exerciseId: current.exerciseId, name: current.displayName, muscleGroup: current.muscleGroup)
+        exercises[index].isBackup = current.isBackup == true ? nil : true
+        exercises[index].sets = WorkoutSet.starting(
+            count: current.workSets.count,
+            from: ExerciseHistory(exerciseID: backup.exerciseId, sessions: history).last
         )
     }
 
     /// Adds a catalog exercise at the end, unless it is already in the workout.
     mutating func addExercise(_ exercise: Exercise, history: [WorkoutSession] = []) {
         guard exercises.contains(where: { $0.exerciseId == exercise.id }) == false else { return }
-        let last = ExerciseHistory(exerciseID: exercise.id, sessions: history).entries.first
+        let last = ExerciseHistory(exerciseID: exercise.id, sessions: history).last
         exercises.append(LoggedExercise(
             exerciseId: exercise.id,
             name: exercise.name,
@@ -62,6 +86,27 @@ nonisolated extension WorkoutSession {
 
     mutating func removeExercise(id: LoggedExercise.ID) {
         exercises.removeAll { $0.id == id }
+    }
+
+    /// Puts back something that was just deleted. If its place is gone, it goes at the end.
+    mutating func restore(_ undo: WorkoutUndo) {
+        switch undo {
+        case .exercise(let exercise, let index):
+            guard exercises.contains(where: { $0.id == exercise.id || $0.exerciseId == exercise.exerciseId }) == false else { return }
+            exercises.insert(exercise, at: min(index, exercises.count))
+        case .set(let set, let index, let exerciseID):
+            guard let exercise = exercises.firstIndex(where: { $0.id == exerciseID }),
+                  exercises[exercise].sets.contains(where: { $0.id == set.id }) == false else { return }
+            exercises[exercise].sets.insert(set, at: min(index, exercises[exercise].sets.count))
+        }
+    }
+
+    /// Adds the same set again right below, still to do.
+    mutating func copySet(id setID: WorkoutSet.ID, inExercise id: LoggedExercise.ID) {
+        guard let exercise = exercises.firstIndex(where: { $0.id == id }),
+              let index = exercises[exercise].sets.firstIndex(where: { $0.id == setID }) else { return }
+        let set = exercises[exercise].sets[index]
+        exercises[exercise].sets.insert(WorkoutSet(reps: set.reps, weight: set.weight, warmup: set.warmup), at: index + 1)
     }
 
     /// Adds a set that starts with the weight and reps of the last one, which is
@@ -139,6 +184,15 @@ nonisolated extension WorkoutSession {
         return result
     }
 
+    /// Ticks every set that has reps, for a workout logged afterwards.
+    mutating func completeOpenSets() {
+        for exercise in exercises.indices {
+            for set in exercises[exercise].sets.indices where exercises[exercise].sets[set].isOpen && exercises[exercise].sets[set].reps > 0 {
+                exercises[exercise].sets[set].completed = true
+            }
+        }
+    }
+
     /// Fills in the duration at the end of a live workout. Paused time does not count.
     func finished(at end: Date = .now, pausedSeconds: TimeInterval = 0) -> WorkoutSession {
         var session = self
@@ -147,6 +201,10 @@ nonisolated extension WorkoutSession {
             session.durationMinutes = max(1, minutes)
         }
         session.isEditingPast = nil
+        for index in session.exercises.indices {
+            session.exercises[index].backup = nil
+            session.exercises[index].isBackup = nil
+        }
         return session
     }
 

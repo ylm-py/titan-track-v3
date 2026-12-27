@@ -8,13 +8,13 @@ struct TodayPlanSection: View {
 
     var body: some View {
         let state = store.state
-        let planned = state.template(withID: state.program?.day(for: WorkoutHistory.weekday(of: .now))?.templateId)
+        let planned = state.plannedTemplate(on: .now)
         VStack(alignment: .leading, spacing: Theme.spacing) {
             SectionTitle(title: "Today's plan", actionTitle: "View week", action: openPlan)
             if let done = WorkoutHistory.todaysWorkout(in: state.history) {
                 WorkoutDoneCard(session: done, onOpen: navigator.openHistory)
             } else if let planned {
-                PlannedRoutineCard(programName: state.program?.name ?? "", template: planned, onStart: onStart)
+                PlannedRoutineCard(programName: state.isDeload(on: .now) ? "Deload week" : state.program?.name ?? "", template: planned, onStart: onStart)
             } else {
                 RestDayCard(onOpen: openPlan)
             }

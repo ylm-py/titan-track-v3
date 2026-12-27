@@ -24,7 +24,10 @@ nonisolated enum WeightSuggestion: Equatable, Sendable {
 
     init?(history: ExerciseHistory, target: ExerciseTarget?, equipment: String) {
         // On an assisted machine more weight makes it easier, so none of this applies.
-        guard equipment != "assisted", let last = history.entries.first else { return nil }
+        guard equipment != "assisted" else { return nil }
+        // A deload week is easy on purpose, so it says nothing about the next weight.
+        let entries = history.entries.filter { $0.isDeload == false }
+        guard let last = entries.first else { return nil }
         let top = last.topWeight
         // Pull-ups and crunches without weight: more reps are the way up, not a first plate.
         guard top > 0 else { return nil }
@@ -38,7 +41,7 @@ nonisolated enum WeightSuggestion: Equatable, Sendable {
             return
         }
 
-        let recent = history.entries.prefix(3)
+        let recent = entries.prefix(3)
         let reps = recent.map { $0.topSets.reduce(0) { $0 + $1.reps } }
         guard recent.count == 3,
               // A workout cut short says nothing about strength.

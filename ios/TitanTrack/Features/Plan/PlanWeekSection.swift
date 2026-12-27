@@ -15,7 +15,7 @@ struct PlanWeekSection: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     SectionTitle(title: program.name)
-                    Text("Tap a day to assign one of your routines.")
+                    Text("Every week. Tap a day to assign one of your routines.")
                         .font(AppFont.body(13, relativeTo: .caption))
                         .foregroundStyle(Color.muted)
                 }

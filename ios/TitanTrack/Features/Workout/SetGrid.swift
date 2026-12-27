@@ -9,7 +9,7 @@ struct SetGrid: View {
     let onAction: (ExerciseAction) -> Void
 
     var body: some View {
-        let previous = history.entries.first?.sets ?? []
+        let previous = history.last?.sets ?? []
         let workIDs = exercise.workSets.map(\.id)
         VStack(spacing: Theme.smallSpacing) {
             HStack(spacing: 12) {
@@ -37,6 +37,7 @@ struct SetGrid: View {
                     focusedField: focusedField,
                     onToggle: { onAction(.toggleSet(set.id)) },
                     onToggleWarmup: { onAction(.toggleWarmup(set.id)) },
+                    onCopy: { onAction(.copySet(set.id)) },
                     onDelete: { onAction(.removeSet(set.id)) },
                     onEdit: { reps, weight in onAction(.edit(set.id, reps: reps, weight: weight)) }
                 )

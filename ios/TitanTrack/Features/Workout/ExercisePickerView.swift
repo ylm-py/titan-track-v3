@@ -8,16 +8,16 @@ struct ExercisePickerView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(GymEquipment.storageKey) private var gym = GymEquipment()
     let title: String
-    /// The exercise being swapped.
+    /// The exercise being swapped, or that needs a backup.
     var replacing: LoggedExercise?
+    /// Exercises that cannot be picked.
+    var hiding: Set<String> = []
     let onPick: (Exercise) -> Void
     @State private var query = ""
     @State private var ranking: SwapRanking?
 
     var body: some View {
-        // Swapping to an exercise that is already in the workout does nothing, so hide those.
-        let taken = replacing == nil ? [] : Set(store.state.activeWorkout?.exercises.map(\.exerciseId) ?? [])
-        let found = catalog.search(query).filter { gym.has($0.equipment) && taken.contains($0.id) == false }
+        let found = catalog.search(query).filter { gym.has($0.equipment) && hiding.contains($0.id) == false }
         let replacements = ranking?.replacements(in: found) ?? []
         let others = ranking.map { ranking in found.filter { ranking.trainsSameMuscle($0) == false } } ?? found
         NavigationStack {

@@ -8,6 +8,10 @@ nonisolated struct LoggedExercise: Codable, Equatable, Identifiable, Sendable {
     var muscleGroup: String?
     var sets: [WorkoutSet]
     var target: ExerciseTarget?
+    /// What to swap to when the machine is taken, or the planned exercise after swapping.
+    /// Only while the workout is running.
+    var backup: BackupExercise?
+    var isBackup: Bool?
 
     init(
         id: String = RecordID.make("le"),
@@ -15,7 +19,8 @@ nonisolated struct LoggedExercise: Codable, Equatable, Identifiable, Sendable {
         name: String?,
         muscleGroup: String?,
         sets: [WorkoutSet],
-        target: ExerciseTarget? = nil
+        target: ExerciseTarget? = nil,
+        backup: BackupExercise? = nil
     ) {
         self.id = id
         self.exerciseId = exerciseId
@@ -23,6 +28,7 @@ nonisolated struct LoggedExercise: Codable, Equatable, Identifiable, Sendable {
         self.muscleGroup = muscleGroup
         self.sets = sets
         self.target = target
+        self.backup = backup
     }
 
     var displayName: String { name ?? "Exercise \(exerciseId)" }
