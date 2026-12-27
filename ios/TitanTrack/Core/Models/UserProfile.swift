@@ -12,4 +12,5 @@ nonisolated struct UserProfile: Codable, Equatable, Sendable {
     var goalWeight: Double
     /// "HH:mm".
     var preferredWorkoutTime: String?
+    var weightPace: WeightPace?
 }

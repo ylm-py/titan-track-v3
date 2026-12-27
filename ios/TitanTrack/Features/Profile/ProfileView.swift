@@ -40,9 +40,11 @@ struct ProfileView: View {
                 guard let profile else { return }
                 if isEditing == false {
                     draft = profile
-                } else if old?.weight != profile.weight {
-                    // Logged below while editing: saving must not bring the old weight back.
-                    draft.weight = profile.weight
+                } else {
+                    // Changed below while editing: saving must not bring the old values back.
+                    if old?.weight != profile.weight { draft.weight = profile.weight }
+                    if old?.goalWeight != profile.goalWeight { draft.goalWeight = profile.goalWeight }
+                    draft.weightPace = profile.weightPace
                 }
             }
         }
