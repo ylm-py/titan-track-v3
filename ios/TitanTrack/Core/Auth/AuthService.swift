@@ -3,7 +3,7 @@ import FirebaseCore
 import GoogleSignIn
 import SwiftUI
 
-/// Firebase sign-in with Google or email, using the same accounts as the web app.
+/// Firebase sign-in with Apple, Google or email, using the same accounts as the web app.
 @Observable
 final class AuthService {
     private(set) var state: AuthState = .loading
@@ -16,19 +16,14 @@ final class AuthService {
         }
     }
 
-    func signInWithGoogle() async throws {
-        guard let clientID = FirebaseApp.app()?.options.clientID else { throw AuthError.missingConfiguration }
-        GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
-        guard let presenter = Self.topViewController() else { throw AuthError.noWindow }
+    func signIn(with apple: AppleAccount) async throws {
+        let result = try await Auth.auth().signIn(with: apple.credential)
+        apply(result.user)
+    }
 
-        let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter)
-        guard let idToken = result.user.idToken?.tokenString else { throw AuthError.missingToken }
-        let credential = GoogleAuthProvider.credential(
-            withIDToken: idToken,
-            accessToken: result.user.accessToken.tokenString
-        )
-        let authResult = try await Auth.auth().signIn(with: credential)
-        apply(authResult.user)
+    func signInWithGoogle() async throws {
+        let result = try await Auth.auth().signIn(with: Self.googleCredential())
+        apply(result.user)
     }
 
     func signIn(email: String, password: String) async throws {
@@ -65,6 +60,50 @@ final class AuthService {
         apply(nil)
     }
 
+    // MARK: Deleting the account
+
+    /// Nil when signed out.
+    var signInMethod: SignInMethod? {
+        let providers = Auth.auth().currentUser?.providerData.map(\.providerID) ?? []
+        if providers.contains(AuthProviderID.apple.rawValue) { return .apple }
+        if providers.contains(GoogleAuthProviderID) { return .google }
+        return providers.contains(EmailAuthProviderID) ? .password : nil
+    }
+
+    /// Firebase only deletes an account soon after a sign-in, so the user signs in again
+    /// first. This also makes sure it is really them.
+    func confirmIdentity(with apple: AppleAccount) async throws {
+        try await reauthenticate(with: apple.credential)
+    }
+
+    func confirmIdentityWithGoogle() async throws {
+        try await reauthenticate(with: Self.googleCredential())
+    }
+
+    func confirmIdentity(password: String) async throws {
+        let email = Auth.auth().currentUser?.email ?? ""
+        try await reauthenticate(with: EmailAuthProvider.credential(withEmail: email, password: password))
+    }
+
+    /// Deletes the sign-in account. Delete the user's data first: nobody can read or delete
+    /// it once the account is gone.
+    /// - Parameter appleCode: from the confirmation just before, to end Apple's side of the link.
+    func deleteAccount(appleCode: String? = nil) async throws {
+        guard let user = Auth.auth().currentUser else { throw AuthError.missingToken }
+        let isGoogle = signInMethod == .google
+        // Apple and Google also let people remove the link themselves, so a failure here must
+        // not stop the deletion.
+        if let appleCode { try? await Auth.auth().revokeToken(withAuthorizationCode: appleCode) }
+        try await user.delete()
+        if isGoogle { try? await GIDSignIn.sharedInstance.disconnect() }
+        apply(nil)
+    }
+
+    private func reauthenticate(with credential: AuthCredential) async throws {
+        guard let user = Auth.auth().currentUser else { throw AuthError.missingToken }
+        try await user.reauthenticate(with: credential)
+    }
+
     #if DEBUG && targetEnvironment(simulator)
     /// Local only: Firebase never hears about this account.
     func signInToDemo() {
@@ -87,6 +126,17 @@ final class AuthService {
         } else {
             state = .signedIn(uid: user.uid, email: user.email)
         }
+    }
+
+    /// Shows Google's sign-in window.
+    private static func googleCredential() async throws -> AuthCredential {
+        guard let clientID = FirebaseApp.app()?.options.clientID else { throw AuthError.missingConfiguration }
+        GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
+        guard let presenter = topViewController() else { throw AuthError.noWindow }
+
+        let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter)
+        guard let idToken = result.user.idToken?.tokenString else { throw AuthError.missingToken }
+        return GoogleAuthProvider.credential(withIDToken: idToken, accessToken: result.user.accessToken.tokenString)
     }
 
     /// Google Sign-In needs a UIKit view controller to present from; SwiftUI has no

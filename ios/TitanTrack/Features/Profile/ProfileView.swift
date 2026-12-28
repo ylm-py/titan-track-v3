@@ -26,6 +26,7 @@ struct ProfileView: View {
                         BodyweightLogCard()
                         TrainingSettingsCard(onRemindersChanged: remindersChanged, onTimeChanged: timeChanged)
                         ExerciseListCard()
+                        AboutCard()
                     }
                     .padding(Theme.spacing)
                 }
@@ -34,6 +35,7 @@ struct ProfileView: View {
             .navigationDestination(for: ProfileRoute.self) { route in
                 switch route {
                 case .weighIns: WeighInsView()
+                case .licenses: LicensesView()
                 }
             }
             .onChange(of: store.state.profile, initial: true) { old, profile in

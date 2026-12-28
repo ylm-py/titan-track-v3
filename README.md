@@ -58,7 +58,7 @@ npm run import:exercises -- --project YOUR_PROJECT_ID --dry-run   # check first
 npm run import:exercises -- --project YOUR_PROJECT_ID
 ```
 
-Exercise photos come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain). The catalog's own media can't be reused without a license from its owner, so it isn't shown. The two datasets name exercises differently, so `frontend/public/exercise-photos.json` maps catalog IDs to photo folders. To rebuild it:
+The website's exercise photos come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db). Its data is public domain, but its author says the rights of the photos are unclear, so the iPhone app does not use them and the website will replace them. The catalog's own media can't be reused without a license from its owner, so it isn't shown. The two datasets name exercises differently, so `frontend/public/exercise-photos.json` maps catalog IDs to photo folders. To rebuild it:
 
 ```bash
 curl -L -o /tmp/free-exercises.json https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json
@@ -73,6 +73,8 @@ The muscle map in the iOS app uses the body artwork from [react-native-body-high
 npm pack react-native-body-highlighter && tar xzf react-native-body-highlighter-*.tgz
 npm run build:body -- --package package
 ```
+
+The iPhone app lists the licences of everything it includes. After adding or updating a Swift package, build the app once and run `npm run build:licenses`.
 
 Tests:
 

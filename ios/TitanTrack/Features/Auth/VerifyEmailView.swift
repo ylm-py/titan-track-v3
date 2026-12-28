@@ -5,6 +5,7 @@ struct VerifyEmailView: View {
     @Environment(AuthService.self) private var auth
     let email: String
     @State private var message: String?
+    @State private var isDeleting = false
 
     var body: some View {
         ContentUnavailableView {
@@ -18,10 +19,13 @@ struct VerifyEmailView: View {
             Button("I verified my email", action: checkAgain)
                 .buttonStyle(.brand)
             Button("Send the email again", action: resend)
-            Button("Sign out", role: .destructive, action: signOut)
+            Button("Sign out", action: signOut)
+            Button("Delete account", role: .destructive) { isDeleting = true }
+                .foregroundStyle(Color.danger)
         }
         .tint(Color.brand)
         .appBackground()
+        .sheet(isPresented: $isDeleting) { DeleteAccountView() }
     }
 
     private func checkAgain() {

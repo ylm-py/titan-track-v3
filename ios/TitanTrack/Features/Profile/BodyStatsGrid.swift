@@ -6,6 +6,13 @@ struct BodyStatsGrid: View {
     let isEditing: Bool
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            grid
+            BMINote()
+        }
+    }
+
+    private var grid: some View {
         Grid(horizontalSpacing: Theme.spacing, verticalSpacing: Theme.spacing) {
             GridRow {
                 StatBox(title: "Age", value: $profile.age, unit: "yrs", isEditing: isEditing)

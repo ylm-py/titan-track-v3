@@ -83,7 +83,7 @@ struct ExercisePickerView: View {
         return SwapRanking(
             current: current,
             logged: Set(WorkoutHistory.loggedExercises(in: store.state.history).map(\.exerciseId)),
-            illustrated: Set(sameMuscle.filter { ExercisePhotos.hasPhotos(for: $0) || ExerciseDrawings.assetName(for: $0) != nil })
+            common: Set(sameMuscle.filter { CommonExercises.ids.contains($0) || ExerciseDrawings.assetName(for: $0) != nil })
         )
     }
 
