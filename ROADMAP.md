@@ -44,8 +44,14 @@ What's done and what I want to build next. "Next" is in order, "Later" is not. N
 - Routine page with a drawing, sets, reps, rest and note for each exercise. A tap opens how to do it
 - Plain exercise names: "Seated Leg Curl" instead of "lever seated leg curl"
 - Live Activity with rest controls, Home Screen and Lock Screen widget, rest timer notifications
+- Safe sync: a save joins its changes with the newest cloud copy, so two devices keep each other's edits. Without signal, changes wait on the phone
+- Sign in with Apple
+- Delete the account and all its data
+- Privacy policy, help page and licences in the app, and a note on what BMI means
 
 ## Next
+
+**App Store release.** The code is ready for a first review. Left: paid team in Xcode, screenshots, store page, a test account for the reviewer, a test on iPad and with a new account.
 
 1. **Log a set from the Lock Screen.** A button on the Live Activity that ticks the next set and starts the rest.
 2. **More muscle map views.** Which muscles are still recovering and which have not been trained lately, with a weekly sets target per muscle.
@@ -69,7 +75,7 @@ What's done and what I want to build next. "Next" is in order, "Later" is not. N
 - **Apple Health.** Save workouts and bodyweight. First check that it works with a free Apple account.
 - **Claude connection.** A small private tool that lets Claude read the history and fix logs.
 - **One document per workout.** Everything is in one Firestore document, which is limited to 1 MB (roughly 500 workouts), and the last device to save wins. Splitting it removes both problems. Not urgent until the history gets close to that.
-- **Safe sync.** The website loads the data once and then saves the whole document, so an old tab can overwrite a workout logged on the phone. An edge case with one user.
+- **Safe sync on the website.** The iPhone does this already. The website still loads the data once and then saves the whole document, so an old tab can overwrite a workout logged on the phone.
 - **Backup.** Export and import everything as JSON. Do it before splitting the document.
 - Muscle map and drawings on the website
 - Drawings for more exercises, browsing the library by muscle
@@ -77,9 +83,8 @@ What's done and what I want to build next. "Next" is in order, "Later" is not. N
 - A/B/C rotation
 - Yearly heatmap, progress photos
 - Apple Watch app: tick sets and see the rest timer
-- TestFlight, so the iPhone app doesn't expire every 7 days (needs a paid Apple account)
 - Import from Strong / Hevy / FitNotes
-- Delete account and data from the app
+- Website: delete the account, and replace the exercise photos, whose rights are unclear
 
 ## Dropped
 

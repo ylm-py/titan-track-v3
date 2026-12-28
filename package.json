@@ -8,6 +8,7 @@
     "import:exercises": "node scripts/importExercises.mjs",
     "build:photos": "node scripts/buildExercisePhotos.mjs",
     "build:body": "node scripts/buildBodyMap.mjs",
+    "build:licenses": "node scripts/buildLicenses.mjs",
     "test:import": "node --test scripts/importExercises.test.mjs",
     "test:catalog": "node --experimental-strip-types --test scripts/exerciseCatalog.test.mjs",
     "test:demo": "node --experimental-strip-types --test scripts/demoAccount.test.mjs",

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A large drawing of the exercise, or the body map with photos where there is none, and
-/// the steps, folded away until needed.
+/// A large drawing of the exercise, or the body map where there is none, and the steps,
+/// folded away until needed.
 struct ExerciseGuideView: View {
     @Environment(ExerciseCatalog.self) private var catalog
     let exerciseID: String
@@ -28,14 +28,6 @@ struct ExerciseGuideView: View {
                     BodyMapPair(levels: activation.levels, height: 240)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Theme.smallSpacing)
-                    let photos = ExercisePhotos.urls(for: exerciseID)
-                    if photos.isEmpty == false {
-                        HStack(spacing: Theme.smallSpacing) {
-                            ForEach(photos, id: \.self) { url in
-                                ExercisePhoto(url: url)
-                            }
-                        }
-                    }
                 }
                 let steps = catalog.exercise(withID: exerciseID)?.steps ?? []
                 ForEach(steps.enumerated(), id: \.offset) { index, step in
@@ -43,7 +35,7 @@ struct ExerciseGuideView: View {
                         .font(AppFont.body(14, relativeTo: .footnote))
                         .foregroundStyle(Color.muted)
                 }
-                if let video = ExercisePhotos.videoSearchURL(for: name) {
+                if let video = FormVideo.searchURL(for: name) {
                     Link(destination: video) {
                         Label("Watch a form video", systemImage: "play.rectangle")
                     }

@@ -5,8 +5,8 @@ nonisolated struct SwapRanking: Sendable {
     let current: Exercise
     /// Exercises you logged before.
     let logged: Set<String>
-    /// Exercises with a drawing or photos: the common ones.
-    let illustrated: Set<String>
+    /// Exercises many people know: they have a drawing or are in `common-exercises.json`.
+    let common: Set<String>
 
     func trainsSameMuscle(_ exercise: Exercise) -> Bool {
         exercise.target == current.target
@@ -27,7 +27,7 @@ nonisolated struct SwapRanking: Sendable {
     private func score(_ exercise: Exercise) -> Int {
         let sharedHelpers = Set(exercise.secondaryMuscles).intersection(current.secondaryMuscles).count
         var score = min(sharedHelpers, 3)
-        if illustrated.contains(exercise.id) { score += 4 }
+        if common.contains(exercise.id) { score += 4 }
         if logged.contains(exercise.id) { score += 8 }
         return score
     }

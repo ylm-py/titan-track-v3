@@ -12,7 +12,7 @@ struct SwapTests {
             current, exercise("a rare one"), exercise("similar", helpers: ["triceps", "shoulders"]),
             exercise("common"), exercise("done before"), exercise("row", target: "lats"),
         ]
-        let ranking = SwapRanking(current: current, logged: ["done before"], illustrated: ["common"])
+        let ranking = SwapRanking(current: current, logged: ["done before"], common: ["common"])
 
         #expect(ranking.replacements(in: catalog).map(\.id) == ["done before", "common", "similar", "a rare one"])
     }

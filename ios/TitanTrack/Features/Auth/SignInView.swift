@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Sign in with Google or email: the same accounts as the website.
+/// Sign in with Apple, Google or email: the same accounts as the website.
 struct SignInView: View {
     @Environment(AuthService.self) private var auth
     @State private var email = ""
@@ -16,17 +16,10 @@ struct SignInView: View {
                     .padding(.top, 24)
                 PageHeader(eyebrow: "Strength Journal", title: "Log the lift.\nEarn the number.", subtitle: "Same account as the website: your routines, plan and history come with you.")
 
-                Button(action: signInWithGoogle) {
-                    Label("Continue with Google", systemImage: "g.circle.fill")
-                        .font(AppFont.body(17, .semibold, relativeTo: .headline))
-                        .foregroundStyle(Color.ink)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(Color.surface, in: .rect(cornerRadius: Theme.mediumCornerRadius))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: Theme.mediumCornerRadius).strokeBorder(Color.line, lineWidth: 1)
-                        }
+                VStack(spacing: 12) {
+                    AppleSignInButton(onAccount: signIn, onError: show)
+                    GoogleButton(title: "Continue with Google", action: signInWithGoogle)
                 }
-                .buttonStyle(.press)
                 .disabled(isWorking)
 
                 VStack(alignment: .leading, spacing: 12) {
@@ -63,6 +56,8 @@ struct SignInView: View {
                         .font(AppFont.body(14))
                         .foregroundStyle(Color.muted)
                 }
+
+                LegalLinks()
             }
             .padding(Theme.spacing)
         }
@@ -73,6 +68,10 @@ struct SignInView: View {
     private func toggleMode() {
         isCreatingAccount.toggle()
         message = nil
+    }
+
+    private func signIn(with apple: AppleAccount) {
+        run { try await auth.signIn(with: apple) }
     }
 
     private func signInWithGoogle() {
@@ -102,10 +101,14 @@ struct SignInView: View {
             do {
                 try await operation()
             } catch {
-                message = error.localizedDescription
+                show(error)
             }
             isWorking = false
         }
+    }
+
+    private func show(_ error: any Error) {
+        message = AuthError.message(for: error)
     }
 }
 

@@ -11,7 +11,6 @@ enum Theme {
     static let mediumCornerRadius = 12.0
     /// rounded-lg / rounded-md
     static let smallCornerRadius = 8.0
-    static let photoHeight = 140.0
     /// The website's background grid.
     static let gridSize = 44.0
     static let restOptions = [45, 60, 75, 90, 120, 150, 180, 240]
