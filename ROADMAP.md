@@ -51,7 +51,7 @@ What's done and what I want to build next. "Next" is in order, "Later" is not. N
 
 ## Next
 
-**App Store release.** The code is ready for a first review. Left: paid team in Xcode, screenshots, store page, a test account for the reviewer, a test on iPad and with a new account.
+**App Store release.** The code is ready for a first review. Left: screenshots, store page, a test account for the reviewer, a test on iPad and with a new account.
 
 1. **Log a set from the Lock Screen.** A button on the Live Activity that ticks the next set and starts the rest.
 2. **More muscle map views.** Which muscles are still recovering and which have not been trained lately, with a weekly sets target per muscle.
